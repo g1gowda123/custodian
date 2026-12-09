@@ -34,7 +34,7 @@ This file points each criterion to concrete evidence in the repository and the r
 | Consistent naming and comments explaining *why* | All engine modules |
 | No dead code or second security implementation | CLI imports the same modules |
 | Deterministic functions; `now` injected | `runPlan`, `evaluateAction`, `runBenchmark` |
-| 123 tests, 0 failures | `tests/` |
+| 124 tests, 0 failures | `tests/` |
 
 ## Security
 
@@ -118,7 +118,7 @@ Run: `npm test`.
 | **Problem-solving** | Directly addresses semantic attacks that text detectors miss and approval fatigue that dashboards invite. |
 | **Functionality** | Real policy compiler, passport verification, four runtime plans with pause/resume, benchmark charts, audit tamper proof, CLI. |
 | **User experience** | Plain-language labels, decision traces, risk meters, guided demo path, no setup, local-first. |
-| **Overall execution** | 123 tests, docs for every subsystem, deployment config, zero dependencies, consistent visual design. |
+| **Overall execution** | 124 tests, docs for every subsystem, deployment config, zero dependencies, consistent visual design. |
 
 ## What to click in a 3-minute review
 

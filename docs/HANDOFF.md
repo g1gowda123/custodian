@@ -106,7 +106,7 @@ Add an object to `ATTACK_FAMILIES` in `js/engine/benchmark.js` with `id`, `label
 - [ ] GitHub Pages enabled and live URL verified in a clean browser profile.
 - [ ] `README.md` live-demo URL filled in.
 - [ ] Repo under 10 MB.
-- [ ] `npm test` green (123 tests).
+- [ ] `npm test` green (124 tests).
 - [ ] `npm run bench` matches `docs/BENCHMARK.md`.
 - [ ] `node bin/custodian.mjs verify` prints valid + tampered.
 - [ ] App loads with no console errors; run invoice plan; approve; export still held.

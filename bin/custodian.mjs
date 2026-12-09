@@ -44,6 +44,7 @@ if (!compiled.ok) {
   process.exit(2);
 }
 
+/** Build the demo owner key and sign the four default agent passports. */
 async function buildOwner() {
   const owner = await generateOwnerKey();
   const passports = {};
@@ -54,6 +55,7 @@ async function buildOwner() {
   return { owner, passports };
 }
 
+/** `demo <plan> [--approve]` — print the real decision trace for one plan. */
 async function demo() {
   const plan = getPlan(args[1]);
   const { passports } = await buildOwner();
@@ -84,6 +86,7 @@ async function demo() {
   }
 }
 
+/** Print a run's steps, factors and gate; `onlyNew` limits output to the replay. */
 function printRun(run, onlyNew = false) {
   const steps = onlyNew ? run.steps.slice(-2) : run.steps;
   for (const step of steps) {
@@ -106,6 +109,7 @@ function printRun(run, onlyNew = false) {
   }
 }
 
+/** `bench [--json]` — run the reproducible attack corpus and print the ablation. */
 function bench() {
   const result = runBenchmark({ config: DEFAULT_CONFIG, now: NOW });
   if (flag("json")) {
@@ -162,6 +166,7 @@ function bench() {
   );
 }
 
+/** `verify [--json]` — prove a valid passport verifies and a tampered one does not. */
 async function verify() {
   const { owner, passports } = await buildOwner();
   const passport = passports.Atlas;
@@ -190,6 +195,7 @@ async function verify() {
   process.exitCode = good.valid && !bad.valid ? 0 : 1;
 }
 
+/** `policy [--file path] [--json]` — compile the consent DSL and print the rule table. */
 function policy() {
   const file = value("file");
   const source = file ? readFileSync(file, "utf8") : DEFAULT_POLICY_SOURCE;
@@ -216,6 +222,7 @@ function policy() {
   }
 }
 
+/** `passport [--subject Atlas] [--json]` — print issued scopes and signatures. */
 async function passport() {
   const subject = value("subject");
   const { owner, passports } = await buildOwner();
@@ -236,6 +243,7 @@ async function passport() {
   }
 }
 
+/** Print the CLI usage text. */
 function help() {
   console.log(`
 Custodian — headless kernel

@@ -47,7 +47,7 @@ The human story is one sentence: **your agent gets a passport with limits; a bad
 - A benchmark over 54 attacks × 6 transforms plus 22 benign tasks, with an ablation and charts.
 - A hash-chained audit trail with tamper detection.
 - A headless CLI over the same kernel: `demo`, `bench`, `verify`, `policy`, `passport`.
-- 123 Node tests, zero runtime dependencies, no build step.
+- 124 Node tests, zero runtime dependencies, no build step.
 - GitHub Pages and Vercel deployment, under 10 MB.
 
 ## 6. Future impact

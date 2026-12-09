@@ -81,7 +81,7 @@ node bin/custodian.mjs bench --json
 ```bash
 git clone https://github.com/g1gowda123/custodian
 cd custodian
-npm test                       # 123 tests, Node built-ins only
+npm test                       # 124 tests, Node built-ins only
 npm run serve                  # http://localhost:8080
 ```
 
@@ -186,7 +186,7 @@ Further detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/POLICY_LA
 - **Authority:** passports are signed with ECDSA P-256 and verified offline against a pinned owner key id. Expiry and revocation are enforced.
 - **Attenuation:** derived grants are checked against the parent for amount, recipients, categories, channels, daily count, expiry and delegability. Widening is rejected.
 - **Information flow:** labels use a four-level lattice (`untrusted < external < verified < owner`). Join takes the minimum and unions tags. A consequential write below `verified` is held.
-- **Declassification:** one approval releases one step. The original label is not rewritten.
+- **Declassification:** one approval releases one step. The original label is not rewritten, and an approval never widens a passport.
 - **Inalienable rules:** frozen state, blocked data categories, audit-log deletion and security disabling cannot be approved.
 - **Interrupt budget:** a deterministic cap (5 approvals / 10 minutes by default) freezes agents instead of flooding the owner.
 - **Audit:** each entry hashes the previous hash, the action id, decision and timestamp. Verification detects edits, insertions and reordering.
@@ -203,13 +203,13 @@ Full threat model and non-goals: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) 
 npm test
 ```
 
-**123 tests, 0 failures**, covering:
+**124 tests, 0 failures**, covering:
 
 - policy compiler: valid/invalid source, line/column errors, comments, budget parsing, evaluation precedence;
 - capability passports: canonicalisation, attenuation monotonicity, capability checks, expiry, revocation, signing, tamper detection, pinned keys;
 - taint: lattice join, tag union, declassification;
 - obfuscation: zero-width, homoglyph, spaced, leetspeak (including ordinal false-positive regression), base64;
-- runtime: happy path, invoice pause/approve/deny, passport failure, inalienable vault block;
+- runtime: happy path, invoice pause/approve/deny, scope-locked export, passport failure, inalienable vault block;
 - benchmark: deterministic corpus, ablation ordering, base64 regression, aggregate arithmetic;
 - existing detector, risk policy, scenarios and audit-chain tests.
 
@@ -249,7 +249,7 @@ The CLI is exercised manually and from CI. There are no browser-only test depend
 | **Identify the impact** | Older and non-technical people are most exposed and least able to audit an agent. Busy professionals and small businesses cannot hire a security team. |
 | **Why existing solutions fail** | Text detectors miss novel wording and obfuscation; prompts lose to adaptive attackers; enterprise tools protect company data, not the person; dashboards show decisions but do not enforce authority. |
 | **The innovation** | A personal-agent IFC kernel: signed capability passports, a compiled consent DSL, provenance taint, one-time declassification, an interrupt budget, and a measured ablation. |
-| **The functional build** | Working web app, signed passports, editable policy compiler, four runtime plans, adversarial benchmark, hash-chained audit, headless CLI and 123 tests. |
+| **The functional build** | Working web app, signed passports, editable policy compiler, four runtime plans, adversarial benchmark, hash-chained audit, headless CLI and 124 tests. |
 | **Future impact** | Agents become autonomously useful without becoming an unbounded extension of an attacker's reach. Autonomy becomes a dial the owner sets, with evidence they can verify. |
 
 More: [`docs/PROBLEM_STATEMENT.md`](docs/PROBLEM_STATEMENT.md).
@@ -262,7 +262,7 @@ More: [`docs/PROBLEM_STATEMENT.md`](docs/PROBLEM_STATEMENT.md).
 |---|---|
 | **Instructions** | README, `llms.txt`, `docs/`; the app's **Why Custodian** view states the problem and the build. |
 | **Parameters** | `config.js`; the **Policies** view; the consent DSL and compiled rule table. |
-| **Code quality** | Pure engine modules, small adapters, consistent naming, no dead frameworks, 123 tests. |
+| **Code quality** | Pure engine modules, small adapters, consistent naming, no dead frameworks, 124 tests. |
 | **Security** | Signed passports, offline verification, monotonic attenuation, taint lattice, inalienable rules, CSP, hash-chained audit. |
 | **Efficiency** | Zero dependencies, no build step, static app under 10 MB, local Web Crypto, recomputed-not-stored benchmark. |
 | **Testing** | `tests/` covers compiler, passports, taint, obfuscation, runtime, benchmark, detector, policy, audit. |
