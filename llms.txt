@@ -27,6 +27,7 @@ Custodian is a submission for **PromptWars X Synarch — “The Future We Need�
 - [README.md](README.md): full narrative, quick start, benchmark table, rubric map.
 - [docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md): six-part “Future We Need” mapping.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, request lifecycle, passport lifecycle, determinism.
+- [docs/DESIGN.md](docs/DESIGN.md): Material 3 design system, olive/sage/copper palette, components, contrast and responsive rules.
 - [docs/POLICY_LANGUAGE.md](docs/POLICY_LANGUAGE.md): grammar, scope fields, decisions, budget.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): adversaries, defences, residual risks.
 - [docs/BENCHMARK.md](docs/BENCHMARK.md): corpus, transforms, metrics, results, limitations.

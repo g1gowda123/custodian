@@ -1,7 +1,7 @@
 {
   "name": "custodian",
   "version": "1.0.0",
-  "description": "Custodian — a consent and safety layer for personal AI agents.",
+  "description": "Custodian — an information-flow control kernel for personal AI agents.",
   "type": "module",
   "private": true,
   "license": "MIT",

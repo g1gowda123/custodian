@@ -94,7 +94,9 @@ Run: `npm test`.
 | Text-backed charts | `js/ui/charts.js` (`role="img"`, `aria-label`, printed values) |
 | Real data table | `transformTable` |
 | Reduced motion | `styles.css` `@media (prefers-reduced-motion: reduce)` |
-| Responsive layout | `styles.css` breakpoints; drawer nav |
+| High-contrast palette and no colour-only status | Material 3 tonal pairs in `styles.css`; `docs/DESIGN.md` |
+| Responsive layout | `styles.css` breakpoints; drawer nav; wrapping top app bar |
+| Touch targets and focus rings | 40px primary actions; 3px `:focus-visible` ring |
 
 ## Problem statement alignment
 

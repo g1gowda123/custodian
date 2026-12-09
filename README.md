@@ -21,6 +21,20 @@ That is the product: **reads are allowed; writes influenced by untrusted content
 
 ---
 
+## A look at the product
+
+A Material Design 3 dark interface — sage primary, oxidized-copper accent, tonal surfaces — over a real kernel. Every number and decision below is produced by the running app, not a mockup.
+
+| Overview | The invoice attack, held at the gate |
+|---|---|
+| ![Overview](docs/screenshots/overview.png) | ![Runtime](docs/screenshots/runtime-invoice.png) |
+| **Signed passports** | **Adversarial benchmark** |
+| ![Passports](docs/screenshots/passports.png) | ![Threat lab](docs/screenshots/lab.png) |
+
+Design rationale, tokens and component rules: [`docs/DESIGN.md`](docs/DESIGN.md).
+
+---
+
 ## Why this exists
 
 Within five years, ordinary people will delegate money, messages and private data to agents. Those agents will be manipulated by the content they read. Today's defences are mostly prompts asking a model to “be careful”, enterprise dashboards, or text classifiers that miss novel wording and break under obfuscation.
@@ -162,7 +176,7 @@ Core modules:
 | `js/engine/policy.js` | Numeric risk scoring and reason catalogue. |
 | `js/engine/audit.js` | SHA-256 hash chain with verification and tamper detection. |
 
-Further detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/POLICY_LANGUAGE.md`](docs/POLICY_LANGUAGE.md).
+Further detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/POLICY_LANGUAGE.md`](docs/POLICY_LANGUAGE.md) and [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ---
 
@@ -211,8 +225,9 @@ The CLI is exercised manually and from CI. There are no browser-only test depend
 - Charts carry text values and `aria-label`s; the transform table is a real table.
 - Live regions announce analysis results, attenuation verdicts and toasts.
 - `prefers-reduced-motion` disables animation.
+- Material 3 tonal pairs with measured contrast: body text 15:1, secondary text 10:1, chip pairs 7.2:1 or better.
 - High-contrast palette and no colour-only status: every badge has a text label.
-- Responsive down to 360px; the drawer navigation is keyboard operable.
+- Responsive down to 360px; the drawer navigation is keyboard operable. The top app bar wraps on small screens instead of overflowing.
 
 ---
 
@@ -251,10 +266,10 @@ More: [`docs/PROBLEM_STATEMENT.md`](docs/PROBLEM_STATEMENT.md).
 | **Security** | Signed passports, offline verification, monotonic attenuation, taint lattice, inalienable rules, CSP, hash-chained audit. |
 | **Efficiency** | Zero dependencies, no build step, static app under 10 MB, local Web Crypto, recomputed-not-stored benchmark. |
 | **Testing** | `tests/` covers compiler, passports, taint, obfuscation, runtime, benchmark, detector, policy, audit. |
-| **Accessibility** | Landmarks, keyboard controls, focus management, live regions, text-backed charts, reduced motion. |
+| **Accessibility** | Landmarks, keyboard controls, focus management, live regions, text-backed charts, reduced motion, Material 3 contrast pairs, 40px targets. |
 | **Problem alignment** | Six-part “Future We Need” mapping above and in `docs/PROBLEM_STATEMENT.md`. |
 | **Innovation / creativity** | Passport attenuation, consent DSL, one-time declassification, obfuscation-aware benchmark. |
-| **Functionality / UX** | Real runs, pause/resume, policy errors, passport verification, benchmark charts, audit tamper proof. |
+| **Functionality / UX** | Real runs, pause/resume, policy errors, passport verification, benchmark charts, audit tamper proof, responsive Material 3 interface. |
 
 Full rubric notes: [`docs/RUBRIC.md`](docs/RUBRIC.md).
 
@@ -272,7 +287,8 @@ js/engine/              pure kernel modules
 js/ui/                  eight views, charts and shared widgets
 bin/custodian.mjs       headless CLI over the same kernel
 tests/                  Node test suite
-docs/                   architecture, policy language, threat model, benchmark, rubric, handoff
+docs/                   architecture, policy language, design, threat model, benchmark, rubric, handoff
+docs/screenshots/       captured views at 1440x900 and 390x844
 ```
 
 ---

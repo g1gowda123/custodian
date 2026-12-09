@@ -69,7 +69,8 @@ location.reload();
 | Obfuscation normalisation | `js/engine/obfuscation.js` |
 | Audit chain | `js/engine/audit.js` |
 | Views and navigation | `js/app.js`, `index.html`, `js/ui/*` |
-| Styling | `styles.css` |
+| Styling | `styles.css` (tokens in `:root`, Material 3 layer at the end) |
+| Design rationale and palette | `docs/DESIGN.md` |
 
 ### Adding a policy field
 
@@ -129,6 +130,12 @@ Add an object to `ATTACK_FAMILIES` in `js/engine/benchmark.js` with `id`, `label
 
 ## Design notes
 
-- The palette is dark, calm and high-contrast; status is never colour-only.
+- The interface is a **Material Design 3 dark scheme** with a custom olive-grove palette: sage primary, oxidized-copper secondary, clay tertiary. The tokens live in `:root` in `styles.css`; component overrides live in the “Material Design 3 layer” section at the end.
+- It deliberately avoids decorative blue-violet gradients, parchment treatments and neo-brutalist borders. The tool should read as calm infrastructure, not a demo skin.
+- Icons are inline Material Symbols-style SVG paths in `index.html`; there is no icon font or external asset.
+- Type uses the system stack (Inter/Roboto first), so there is no network font request and no layout shift.
+- Status is never colour-only: every badge includes a text decision. Charts print their values and carry accessible labels.
+- The rail becomes a drawer below 860px; the top app bar wraps at 640px so controls never overflow.
 - The human story is intentionally simple. The depth is in the Passports, Policies, Runtime and Threat lab views, plus the docs.
-- AI judges mostly read the README and docs. Keep the README's benchmark table and rubric map accurate if the code changes.
+- AI judges mostly read the README and docs. Keep the README's benchmark table, screenshots and rubric map accurate if the code changes.
+- If you change the palette, update `docs/DESIGN.md` and the contrast notes in the README. Do not reintroduce hardcoded legacy colours: add or change a token instead.
