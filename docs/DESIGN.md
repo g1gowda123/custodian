@@ -84,7 +84,7 @@ Numbers use `font-variant-numeric: tabular-nums` so columns and live counters do
 | <860px | navigation drawer, single-column content |
 | <640px | wrapped top app bar, stacked hero actions, compact cards |
 
-Verified at 1440×900, 390×844 and the mobile drawer.
+Verified at 320×720, 360×800, 390×844, 768×1024, 1024×768 and 1440×900 across all eight routes, plus the mobile drawer.
 
 ## Constraints
 

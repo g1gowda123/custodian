@@ -217,7 +217,7 @@ function riskThresholdsCard(detection, commit) {
       { class: "criterion", style: { marginTop: "8px" } },
       h("strong", {}, "URL parameters"),
       h("span", {}, "For a live demo you can override the envelope without editing code: "),
-      h("code", { class: "mono" }, "?autoApprove=100&blockThreshold=55&quietHours=0&freeze=1"),
+      h("code", { class: "mono break" }, "?autoApprove=100&blockThreshold=55&quietHours=0&freeze=1"),
     ),
   );
 }
