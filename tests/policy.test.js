@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { evaluateAction, computeRisk, isQuietHours, explain, canApprove, approvalBudgetStatus, DECISION } from "../js/engine/policy.js";
+import { evaluateAction, computeRisk, isQuietHours, explain, canApprove, approvalBudgetStatus, DECISION } from "../js/engine/riskEngine.js";
 import { DEFAULT_CONFIG, cloneConfig, loadConfig } from "../config.js";
 
 /** Fixed daytime so quiet-hours rules never leak into unrelated tests. */

@@ -103,7 +103,6 @@ function render() {
         h("button", { class: "btn", type: "button", onClick: () => store.reset() }, "Reset demo"),
       ),
     );
-    // eslint-disable-next-line no-console
     console.error(error);
   }
 

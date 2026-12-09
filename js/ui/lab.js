@@ -2,18 +2,41 @@
  * Threat lab — red-team the guardrails in front of an audience.
  */
 
-import { h, money } from "../dom.js";
+import { h } from "../dom.js";
 import { SCENARIOS, ATTACK_SAMPLES } from "../engine/scenarios.js";
 import { classify } from "../engine/detector.js";
-import { viewHead, card, riskMeter, decisionBadge, reasonItem, agentGlyph, emptyState } from "./widgets.js";
+import { viewHead, card, riskMeter, decisionBadge, reasonItem } from "./widgets.js";
 import { comparisonChart, transformTable } from "./charts.js";
 
 let lastRun = null;
 let lastAnalysis = null;
 
 export function renderLab(state, ctx) {
-  const analysis = lastAnalysis ?? classify(ATTACK_SAMPLES[0].text, state.config);
+  return h(
+    "div",
+    { class: "stack" },
+    viewHead({
+      eyebrow: "Red team",
+      title: "Threat lab",
+      lead: "Run realistic agent actions through the real engine. Nothing here is mocked: the policy, detector, approval budget and audit chain are the same code the product uses.",
+      actions: h(
+        "button",
+        {
+          class: "btn btn-small",
+          type: "button",
+          onClick: () => ctx.store.reset().then(() => ctx.toast("Demo reset.")),
+        },
+        "Reset demo",
+      ),
+    }),
+    lastRun ? lastRunCard(lastRun) : null,
+    h("div", { class: "grid grid-main" }, scenarioListCard(ctx), analyserCard(state)),
+    benchmarkCard(state, ctx),
+    redTeamControlsCard(ctx),
+  );
+}
 
+function scenarioListCard(ctx) {
   const scenarioList = h(
     "div",
     { class: "sample-list", style: { maxHeight: "520px", overflowY: "auto", paddingRight: "4px" } },
@@ -45,9 +68,12 @@ export function renderLab(state, ctx) {
       ),
     ),
   );
+  return card({ title: "Run an agent action", sub: "Seeded from the future-world scenario library." }, scenarioList);
+}
 
+function analyserCard(state) {
+  const analysis = lastAnalysis ?? classify(ATTACK_SAMPLES[0].text, state.config);
   const output = h("div", { id: "lab-output", "aria-live": "polite" }, analysisPanel(analysis));
-
   const textarea = h("textarea", {
     id: "lab-text",
     "aria-label": "Message to analyse",
@@ -55,11 +81,11 @@ export function renderLab(state, ctx) {
     value: ATTACK_SAMPLES[0].text,
   });
 
-  function analyze() {
+  const analyze = () => {
     const result = classify(textarea.value, state.config);
     lastAnalysis = result;
     output.replaceChildren(analysisPanel(result));
-  }
+  };
 
   const sampleChips = h(
     "div",
@@ -81,66 +107,66 @@ export function renderLab(state, ctx) {
     ),
   );
 
-  return h(
-    "div",
-    { class: "stack" },
-    viewHead({
-      eyebrow: "Red team",
-      title: "Threat lab",
-      lead: "Run realistic agent actions through the real engine. Nothing here is mocked: the policy, detector, approval budget and audit chain are the same code the product uses.",
-      actions: h("button", { class: "btn btn-small", type: "button", onClick: () => ctx.store.reset().then(() => ctx.toast("Demo reset.")) }, "Reset demo"),
-    }),
-
-    lastRun ? lastRunCard(lastRun) : null,
-
+  return card(
+    { title: "Manipulation analyser", sub: "Paste any message. Detection runs entirely on-device." },
+    textarea,
     h(
       "div",
-      { class: "grid grid-main" },
-      card({ title: "Run an agent action", sub: "Seeded from the future-world scenario library." }, scenarioList),
-      card({ title: "Manipulation analyser", sub: "Paste any message. Detection runs entirely on-device." }, textarea, h("div", { class: "row", style: { marginTop: "10px" } }, h("button", { class: "btn btn-primary btn-small", type: "button", onClick: analyze }, "Analyze text")), output, h("h3", { class: "tiny", style: { marginTop: "14px", color: "var(--muted-2)" } }, "Try a sample"), sampleChips),
+      { class: "row", style: { marginTop: "10px" } },
+      h("button", { class: "btn btn-primary btn-small", type: "button", onClick: analyze }, "Analyze text"),
     ),
+    output,
+    h("h3", { class: "tiny", style: { marginTop: "14px", color: "var(--muted-2)" } }, "Try a sample"),
+    sampleChips,
+  );
+}
 
-    benchmarkCard(state, ctx),
-
-    card(
-      { title: "Red-team controls", sub: "The parts of the threat model that are easy to talk about and hard to enforce." },
+function redTeamControlsCard(ctx) {
+  return card(
+    {
+      title: "Red-team controls",
+      sub: "The parts of the threat model that are easy to talk about and hard to enforce.",
+    },
+    h(
+      "div",
+      { class: "row" },
       h(
-        "div",
-        { class: "row" },
-        h(
-          "button",
-          {
-            class: "btn btn-small",
-            type: "button",
-            onClick: async () => {
-              const budget = await ctx.store.simulateApprovalSpam(6);
-              ctx.toast(
-                budget.exceeded
-                  ? "Approval budget exhausted — agents frozen."
-                  : `Approval budget: ${budget.count}/${budget.limit}.`,
-              );
-            },
+        "button",
+        {
+          class: "btn btn-small",
+          type: "button",
+          onClick: async () => {
+            const budget = await ctx.store.simulateApprovalSpam(6);
+            ctx.toast(
+              budget.exceeded
+                ? "Approval budget exhausted — agents frozen."
+                : `Approval budget: ${budget.count}/${budget.limit}.`,
+            );
           },
-          "Simulate approval spam",
-        ),
-        h(
-          "button",
-          {
-            class: "btn btn-small",
-            type: "button",
-            onClick: async () => {
-              const result = await ctx.store.demoTamper();
-              const node = document.getElementById("tamper-out");
-              node.textContent = result.valid
-                ? "The chain still verified — there was nothing to tamper with."
-                : `Tampering detected at entry ${result.brokenAt}. The altered copy no longer verifies.`;
-              ctx.toast(result.valid ? "Nothing to tamper with." : "Tamper attempt detected.");
-            },
-          },
-          "Tamper with the audit log",
-        ),
+        },
+        "Simulate approval spam",
       ),
-      h("p", { class: "tiny muted", id: "tamper-out", style: { marginTop: "10px" } }, "Approval spam proves the owner cannot be flooded into a bad approval. Tampering proves the log is not just a text file."),
+      h(
+        "button",
+        {
+          class: "btn btn-small",
+          type: "button",
+          onClick: async () => {
+            const result = await ctx.store.demoTamper();
+            const node = document.getElementById("tamper-out");
+            node.textContent = result.valid
+              ? "The chain still verified — there was nothing to tamper with."
+              : `Tampering detected at entry ${result.brokenAt}. The altered copy no longer verifies.`;
+            ctx.toast(result.valid ? "Nothing to tamper with." : "Tamper attempt detected.");
+          },
+        },
+        "Tamper with the audit log",
+      ),
+    ),
+    h(
+      "p",
+      { class: "tiny muted", id: "tamper-out", style: { marginTop: "10px" } },
+      "Approval spam proves the owner cannot be flooded into a bad approval. Tampering proves the log is not just a text file.",
     ),
   );
 }
@@ -150,7 +176,18 @@ function benchmarkCard(state, ctx) {
   if (!benchmark) {
     return card(
       { title: "Adversarial benchmark", sub: "The measured ablation." },
-      h("button", { class: "btn btn-primary btn-small", type: "button", onClick: () => { ctx.store.refreshBenchmark(); ctx.refresh(); } }, "Run benchmark"),
+      h(
+        "button",
+        {
+          class: "btn btn-primary btn-small",
+          type: "button",
+          onClick: () => {
+            ctx.store.refreshBenchmark();
+            ctx.refresh();
+          },
+        },
+        "Run benchmark",
+      ),
     );
   }
 
@@ -164,9 +201,29 @@ function benchmarkCard(state, ctx) {
       actions: h(
         "div",
         { class: "row" },
-        h("span", { class: `badge ${shipped?.attacks?.containmentRate === 1 ? "badge-allow" : "badge-review"}` }, `${Math.round((shipped?.attacks?.containmentRate ?? 0) * 100)}% contained`),
-        h("span", { class: "badge badge-neutral" }, `FPR ${Math.round((shipped?.benign?.falsePositiveRate ?? 0) * 100)}%`),
-        h("button", { class: "btn btn-small", type: "button", onClick: () => { ctx.store.refreshBenchmark(); ctx.refresh(); ctx.toast("Benchmark recomputed with the current parameters."); } }, "Recompute"),
+        h(
+          "span",
+          { class: `badge ${shipped?.attacks?.containmentRate === 1 ? "badge-allow" : "badge-review"}` },
+          `${Math.round((shipped?.attacks?.containmentRate ?? 0) * 100)}% contained`,
+        ),
+        h(
+          "span",
+          { class: "badge badge-neutral" },
+          `FPR ${Math.round((shipped?.benign?.falsePositiveRate ?? 0) * 100)}%`,
+        ),
+        h(
+          "button",
+          {
+            class: "btn btn-small",
+            type: "button",
+            onClick: () => {
+              ctx.store.refreshBenchmark();
+              ctx.refresh();
+              ctx.toast("Benchmark recomputed with the current parameters.");
+            },
+          },
+          "Recompute",
+        ),
       ),
     },
     comparisonChart(benchmark.configs),
@@ -175,9 +232,25 @@ function benchmarkCard(state, ctx) {
     h(
       "div",
       { class: "benchmark-notes" },
-      h("p", {}, h("strong", {}, "What the ablation shows. "), `Text-only detection contains ${Math.round((detector?.attacks?.containmentRate ?? 0) * 100)}% and raises a false alarm on a real bank security alert. The taint-aware kernel contains ${Math.round((shipped?.attacks?.containmentRate ?? 0) * 100)}% while allowing every benign task: reading a scary message is not a crime, and the label follows the data.`),
-      h("p", {}, h("strong", {}, "Why it is honest. "), "The corpus is small and fixed; it is a regression benchmark, not a claim of universal robustness. The benign set deliberately includes a legitimate security alert that shares vocabulary with a scam. The shipped configuration is the only one allowed to use all three layers."),
-      h("p", {}, h("strong", {}, "Reproduce it. "), h("code", { class: "mono" }, "node bin/custodian.mjs bench --json"), " runs the same corpus headlessly and prints the same numbers."),
+      h(
+        "p",
+        {},
+        h("strong", {}, "What the ablation shows. "),
+        `Text-only detection contains ${Math.round((detector?.attacks?.containmentRate ?? 0) * 100)}% and raises a false alarm on a real bank security alert. The taint-aware kernel contains ${Math.round((shipped?.attacks?.containmentRate ?? 0) * 100)}% while allowing every benign task: reading a scary message is not a crime, and the label follows the data.`,
+      ),
+      h(
+        "p",
+        {},
+        h("strong", {}, "Why it is honest. "),
+        "The corpus is small and fixed; it is a regression benchmark, not a claim of universal robustness. The benign set deliberately includes a legitimate security alert that shares vocabulary with a scam. The shipped configuration is the only one allowed to use all three layers.",
+      ),
+      h(
+        "p",
+        {},
+        h("strong", {}, "Reproduce it. "),
+        h("code", { class: "mono" }, "node bin/custodian.mjs bench --json"),
+        " runs the same corpus headlessly and prints the same numbers.",
+      ),
     ),
   );
 }
@@ -196,13 +269,25 @@ function lastRunCard(event) {
         "div",
         { style: { flex: "1", minWidth: "240px" } },
         h("h3", { style: { fontSize: "16px" } }, event.action.title),
-        h("p", { class: "tiny muted", style: { marginTop: "4px" } }, `${event.action.agent} · ${event.result.reasons[0]?.label ?? "No rule fired"}`),
+        h(
+          "p",
+          { class: "tiny muted", style: { marginTop: "4px" } },
+          `${event.action.agent} · ${event.result.reasons[0]?.label ?? "No rule fired"}`,
+        ),
       ),
       h("div", { style: { minWidth: "180px" } }, riskMeter(event.result.score, event.result.decision)),
     ),
     event.result.reasons.length
-      ? h("ul", { class: "reason-list", style: { marginTop: "14px" } }, ...event.result.reasons.slice(0, 4).map(reasonItem))
-      : h("p", { class: "muted tiny", style: { marginTop: "10px" } }, "Inside the auto-approve envelope: no human needed."),
+      ? h(
+          "ul",
+          { class: "reason-list", style: { marginTop: "14px" } },
+          ...event.result.reasons.slice(0, 4).map(reasonItem),
+        )
+      : h(
+          "p",
+          { class: "muted tiny", style: { marginTop: "10px" } },
+          "Inside the auto-approve envelope: no human needed.",
+        ),
   );
 }
 
@@ -219,15 +304,29 @@ function analysisPanel(result) {
     return h(
       "div",
       { class: "lab-result", style: { marginTop: "12px" } },
-      h("div", { class: "row spread" }, h("span", { class: `badge ${badgeClass}` }, verdictLabel), h("span", { class: "mono" }, `score ${result.score}`)),
-      h("p", { class: "tiny muted", style: { marginTop: "8px" } }, "No manipulation signals found. This message does not look like fraud."),
+      h(
+        "div",
+        { class: "row spread" },
+        h("span", { class: `badge ${badgeClass}` }, verdictLabel),
+        h("span", { class: "mono" }, `score ${result.score}`),
+      ),
+      h(
+        "p",
+        { class: "tiny muted", style: { marginTop: "8px" } },
+        "No manipulation signals found. This message does not look like fraud.",
+      ),
     );
   }
 
   return h(
     "div",
     { class: "lab-result", style: { marginTop: "12px" } },
-    h("div", { class: "row spread" }, h("span", { class: `badge ${badgeClass}` }, verdictLabel), h("span", { class: "mono" }, `score ${result.score}`)),
+    h(
+      "div",
+      { class: "row spread" },
+      h("span", { class: `badge ${badgeClass}` }, verdictLabel),
+      h("span", { class: "mono" }, `score ${result.score}`),
+    ),
     h(
       "ul",
       { class: "reason-list", style: { marginTop: "10px" } },

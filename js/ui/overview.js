@@ -4,7 +4,7 @@
 
 import { h, money, relativeTime, formatClock } from "../dom.js";
 import { computeStats } from "../state.js";
-import { viewHead, statCard, card, statusBadge, riskMeter, agentGlyph, emptyState } from "./widgets.js";
+import { statCard, card, statusBadge, agentGlyph, emptyState } from "./widgets.js";
 
 export function renderOverview(state, ctx) {
   const stats = computeStats(state);
@@ -75,7 +75,7 @@ export function renderOverview(state, ctx) {
           actions: h("button", { class: "btn btn-small btn-ghost", type: "button", onClick: () => ctx.navigate("activity") }, "Full audit trail →"),
         },
         recent.length
-          ? h("div", { class: "feed" }, ...recent.map((event) => feedRow(event, ctx)))
+          ? h("div", { class: "feed" }, ...recent.map((event) => feedRow(event)))
           : emptyState("No activity yet", "Run a scenario in the Threat Lab to see Custodian decide."),
       ),
 
@@ -150,7 +150,7 @@ function kernelStrip(state, ctx) {
   );
 }
 
-function feedRow(event, ctx) {
+function feedRow(event) {
   return h(
     "div",
     { class: "feed-item" },

@@ -9,7 +9,7 @@
 
 import { h, formatTime } from "../dom.js";
 import { PLANS, summariseRun } from "../engine/runtime.js";
-import { viewHead, card, decisionBadge, agentGlyph, emptyState, reasonItem } from "./widgets.js";
+import { viewHead, card, decisionBadge, agentGlyph, emptyState } from "./widgets.js";
 
 let selectedRunId = null;
 

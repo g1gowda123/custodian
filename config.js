@@ -114,22 +114,6 @@ export const DEFAULT_CONFIG = {
   },
 };
 
-/** Metadata used by the Settings UI and generated documentation. */
-export const PARAMETERS = [
-  { key: "policy.autoApproveLimit", label: "Auto-approve limit", type: "number", min: 0, max: 1000, step: 5, unit: "USD" },
-  { key: "policy.reviewLimit", label: "Review limit", type: "number", min: 0, max: 10000, step: 50, unit: "USD" },
-  { key: "policy.absoluteLimit", label: "Absolute block limit", type: "number", min: 0, max: 100000, step: 100, unit: "USD" },
-  { key: "policy.maxDailySpend", label: "Daily spend ceiling", type: "number", min: 0, max: 100000, step: 50, unit: "USD" },
-  { key: "detection.reviewThreshold", label: "Human-review risk threshold", type: "number", min: 0, max: 100, step: 1 },
-  { key: "detection.blockThreshold", label: "Block risk threshold", type: "number", min: 0, max: 100, step: 1 },
-  { key: "policy.approvalBudget.maxPerWindow", label: "Approvals per window", type: "number", min: 1, max: 50, step: 1 },
-  { key: "policy.quietHours.start", label: "Quiet hours start", type: "number", min: 0, max: 23, step: 1, unit: "h" },
-  { key: "policy.quietHours.end", label: "Quiet hours end", type: "number", min: 0, max: 23, step: 1, unit: "h" },
-];
-
-const NUMBER_KEYS = new Set(["autoApproveLimit", "reviewLimit", "absoluteLimit", "maxDailySpend"]);
-const THRESHOLD_KEYS = new Set(["reviewThreshold", "blockThreshold"]);
-
 /** Deep clone that is safe for plain JSON-shaped config. */
 export function cloneConfig(config = DEFAULT_CONFIG) {
   return JSON.parse(JSON.stringify(config));
@@ -240,11 +224,6 @@ function normalise(config) {
   config.risk.textCap = clamp(config.risk.textCap, 0, 100);
 }
 
-/** Read a dotted path (used by the settings UI). */
-export function getPath(object, path) {
-  return path.split(".").reduce((acc, key) => (acc == null ? acc : acc[key]), object);
-}
-
 /** Write a dotted path (used by the settings UI). */
 export function setPath(object, path, value) {
   const parts = path.split(".");
@@ -257,5 +236,3 @@ export function setPath(object, path, value) {
   cursor[last] = value;
   return object;
 }
-
-export { NUMBER_KEYS, THRESHOLD_KEYS };

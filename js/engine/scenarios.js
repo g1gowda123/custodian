@@ -6,7 +6,7 @@
  * in tests and in the browser.
  */
 
-/** @typedef {import('./policy.js').AgentAction} AgentAction */
+/** @typedef {import('./riskEngine.js').AgentAction} AgentAction */
 
 /** The four fictional agents the demo owner has connected. */
 export const AGENTS = [

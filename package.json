@@ -16,7 +16,13 @@
     "verify": "node bin/custodian.mjs verify",
     "policy": "node bin/custodian.mjs policy",
     "passport": "node bin/custodian.mjs passport",
-    "serve": "python3 -m http.server 8080"
+    "serve": "python3 -m http.server 8080",
+    "lint": "eslint config.js js bin tests",
+    "format": "prettier --check styles.css config.js js/state.js js/store js/engine/riskEngine.js js/engine/runtime.js js/ui/about.js js/ui/policies.js js/ui/activity.js js/ui/lab.js"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2"
   },
   "keywords": [
     "ai-agents",

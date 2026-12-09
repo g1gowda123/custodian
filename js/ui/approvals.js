@@ -3,7 +3,7 @@
  */
 
 import { h, relativeTime, formatTime } from "../dom.js";
-import { canApprove } from "../engine/policy.js";
+import { canApprove } from "../engine/riskEngine.js";
 import { viewHead, statusBadge, decisionBadge, riskMeter, reasonItem, agentChip, metaRows, signalChips, emptyState, card } from "./widgets.js";
 import { decisionTrace } from "./trace.js";
 

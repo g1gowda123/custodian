@@ -20,7 +20,7 @@
 
 import { DEFAULT_CONFIG } from "../../config.js";
 import { classify } from "./detector.js";
-import { evaluateAction } from "./policy.js";
+import { evaluateAction } from "./riskEngine.js";
 import { compilePolicy, evaluatePolicy, buildScope, DEFAULT_POLICY_SOURCE } from "./policyLang.js";
 
 /* -------------------------------------------------------------------- corpus */

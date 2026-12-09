@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { evaluateAction } from "../js/engine/policy.js";
+import { evaluateAction } from "../js/engine/riskEngine.js";
 import { DEFAULT_CONFIG } from "../config.js";
 import { SCENARIOS, ATTACK_SAMPLES, AGENTS, seedHistory } from "../js/engine/scenarios.js";
 import { detect } from "../js/engine/detector.js";

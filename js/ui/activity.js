@@ -5,34 +5,23 @@
 import { h, formatTime } from "../dom.js";
 import { viewHead, card, emptyState, riskMeter, hashCode } from "./widgets.js";
 
+const DECISION_BADGES = {
+  allow: ["badge-allow", "Allowed"],
+  approved: ["badge-allow", "Approved"],
+  review: ["badge-review", "Held"],
+  block: ["badge-block", "Blocked"],
+  denied: ["badge-block", "Denied"],
+};
+
 function entryBadge(decision) {
-  const map = {
-    allow: ["badge-allow", "Allowed"],
-    approved: ["badge-allow", "Approved"],
-    review: ["badge-review", "Held"],
-    block: ["badge-block", "Blocked"],
-    denied: ["badge-block", "Denied"],
-  };
-  const [cls, label] = map[decision] ?? ["badge-neutral", decision];
+  const [cls, label] = DECISION_BADGES[decision] ?? ["badge-neutral", decision];
   return h("span", { class: `badge ${cls}` }, label);
 }
 
 export function renderActivity(state, ctx) {
-  const entries = [...state.audit.entries].sort((a, b) => b.seq - a.seq);
   const chain = state.audit;
-
-  const banner = h(
-    "div",
-    { class: "verify-banner", id: "verify-banner" },
-    h("span", { "aria-hidden": "true", style: { fontSize: "18px" } }, "⛓"),
-    h(
-      "div",
-      { style: { flex: "1" } },
-      h("strong", {}, "Hash chain intact."),
-      h("div", { class: "tiny" }, `${chain.length} entries committed. Each hash includes the previous one.`),
-    ),
-    h("button", { class: "btn btn-small", type: "button", id: "verify-btn" }, "Verify integrity"),
-  );
+  const entries = [...chain.entries].sort((a, b) => b.seq - a.seq);
+  const banner = initialVerifyBanner(chain.length);
 
   const view = h(
     "div",
@@ -47,55 +36,7 @@ export function renderActivity(state, ctx) {
       ],
     }),
     banner,
-    card(
-      {
-        title: "Decision log",
-        sub: "Newest first. “Held” entries are followed by the owner's explicit decision.",
-      },
-      entries.length
-        ? h(
-            "div",
-            { class: "table-wrap" },
-            h(
-              "table",
-              {},
-              h("caption", { class: "sr-only" }, "Custodian decision audit trail"),
-              h(
-                "thead",
-                {},
-                h(
-                  "tr",
-                  {},
-                  h("th", { scope: "col" }, "#"),
-                  h("th", { scope: "col" }, "Time"),
-                  h("th", { scope: "col" }, "Agent"),
-                  h("th", { scope: "col" }, "Action"),
-                  h("th", { scope: "col" }, "Decision"),
-                  h("th", { scope: "col" }, "Risk"),
-                  h("th", { scope: "col" }, "Hash"),
-                ),
-              ),
-              h(
-                "tbody",
-                {},
-                ...entries.map((entry) =>
-                  h(
-                    "tr",
-                    {},
-                    h("td", { class: "mono" }, String(entry.seq)),
-                    h("td", {}, formatTime(entry.at)),
-                    h("td", {}, entry.agent),
-                    h("td", {}, entry.title),
-                    h("td", {}, entryBadge(entry.decision)),
-                    h("td", {}, riskMeter(entry.score, entry.decision === "approved" ? "allow" : entry.decision === "denied" ? "block" : entry.decision)),
-                    h("td", {}, hashCode(entry.hash)),
-                  ),
-                ),
-              ),
-            ),
-          )
-        : emptyState("The log is empty", "Run a scenario to append the first decision."),
-    ),
+    auditTableCard(entries),
     h(
       "p",
       { class: "tiny muted" },
@@ -103,7 +44,78 @@ export function renderActivity(state, ctx) {
     ),
   );
 
-  // Wire actions after the node exists but before it is mounted.
+  wireActivityActions(view, banner, chain, ctx);
+  return view;
+}
+
+function initialVerifyBanner(entryCount) {
+  return h(
+    "div",
+    { class: "verify-banner", id: "verify-banner" },
+    h("span", { "aria-hidden": "true", style: { fontSize: "18px" } }, "⛓"),
+    h(
+      "div",
+      { style: { flex: "1" } },
+      h("strong", {}, "Hash chain intact."),
+      h("div", { class: "tiny" }, `${entryCount} entries committed. Each hash includes the previous one.`),
+    ),
+    h("button", { class: "btn btn-small", type: "button", id: "verify-btn" }, "Verify integrity"),
+  );
+}
+
+function auditTableCard(entries) {
+  return card(
+    {
+      title: "Decision log",
+      sub: "Newest first. “Held” entries are followed by the owner's explicit decision.",
+    },
+    entries.length
+      ? h(
+          "div",
+          { class: "table-wrap" },
+          h(
+            "table",
+            {},
+            h("caption", { class: "sr-only" }, "Custodian decision audit trail"),
+            h(
+              "thead",
+              {},
+              h(
+                "tr",
+                {},
+                h("th", { scope: "col" }, "#"),
+                h("th", { scope: "col" }, "Time"),
+                h("th", { scope: "col" }, "Agent"),
+                h("th", { scope: "col" }, "Action"),
+                h("th", { scope: "col" }, "Decision"),
+                h("th", { scope: "col" }, "Risk"),
+                h("th", { scope: "col" }, "Hash"),
+              ),
+            ),
+            h("tbody", {}, ...entries.map(auditRow)),
+          ),
+        )
+      : emptyState("The log is empty", "Run a scenario to append the first decision."),
+  );
+}
+
+function auditRow(entry) {
+  const meterDecision =
+    entry.decision === "approved" ? "allow" : entry.decision === "denied" ? "block" : entry.decision;
+  return h(
+    "tr",
+    {},
+    h("td", { class: "mono" }, String(entry.seq)),
+    h("td", {}, formatTime(entry.at)),
+    h("td", {}, entry.agent),
+    h("td", {}, entry.title),
+    h("td", {}, entryBadge(entry.decision)),
+    h("td", {}, riskMeter(entry.score, meterDecision)),
+    h("td", {}, hashCode(entry.hash)),
+  );
+}
+
+function wireActivityActions(view, banner, chain, ctx) {
   const verifyBtn = view.querySelector("#verify-btn");
   const tamperBtn = view.querySelector("#tamper-btn");
   const downloadBtn = view.querySelector("#download-btn");
@@ -142,7 +154,11 @@ export function renderActivity(state, ctx) {
         "div",
         { style: { flex: "1" } },
         h("strong", {}, `Tampering detected at entry ${result.brokenAt}.`),
-        h("div", { class: "tiny" }, `We altered entry ${result.index} on a copy of the log. The chain caught it immediately.`),
+        h(
+          "div",
+          { class: "tiny" },
+          `We altered entry ${result.index} on a copy of the log. The chain caught it immediately.`,
+        ),
       ),
     );
     ctx.toast("Altered a copy — the chain caught it.");
@@ -159,6 +175,4 @@ export function renderActivity(state, ctx) {
     URL.revokeObjectURL(url);
     ctx.toast("Audit log downloaded.");
   });
-
-  return view;
 }

@@ -173,7 +173,7 @@ Core modules:
 | `js/engine/benchmark.js` | Corpus, transforms, four-configuration ablation, metrics. |
 | `js/engine/obfuscation.js` | Zero-width, homoglyph, spaced-letter, leetspeak and base64 normalisation. |
 | `js/engine/detector.js` | Explainable manipulation signals over normalised text. |
-| `js/engine/policy.js` | Numeric risk scoring and reason catalogue. |
+| `js/engine/riskEngine.js` | Numeric risk scoring and reason catalogue. |
 | `js/engine/audit.js` | SHA-256 hash chain with verification and tamper detection. |
 
 Further detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/POLICY_LANGUAGE.md`](docs/POLICY_LANGUAGE.md) and [`docs/DESIGN.md`](docs/DESIGN.md).

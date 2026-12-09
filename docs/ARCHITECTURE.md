@@ -22,7 +22,7 @@ Custodian is a small kernel with one adapter. The kernel is pure, deterministic 
                 │ calls pure functions with explicit options
 ┌───────────────▼──────────────────────────────────────────────┐
 │ Kernel                                                       │
-│  capabilities.js   policyLang.js   taint.js   policy.js      │
+│  capabilities.js   policyLang.js   taint.js   riskEngine.js  │
 │  obfuscation.js    detector.js     runtime.js benchmark.js   │
 │  audit.js                                                    │
 └───────────────┬──────────────────────────────────────────────┘

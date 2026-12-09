@@ -18,7 +18,7 @@
  * network, no real money, no real email.
  */
 
-import { evaluateAction, DECISION } from "./policy.js";
+import { evaluateAction } from "./riskEngine.js";
 import { checkCapability, verbForAction } from "./capabilities.js";
 import { TRUST, joinLabels, labelFor, declassify, below } from "./taint.js";
 import { evaluatePolicy, buildScope, describeRule } from "./policyLang.js";
@@ -309,7 +309,12 @@ function simulate(tool, args) {
     case "search_web":
       return { kind: "web", results: 3 };
     case "pay":
-      return { kind: "receipt", receipt: `pay_${Math.abs(hashString(`${args.amount}:${args.recipient?.name}`)).toString(36).slice(0, 10)}` };
+      return {
+        kind: "receipt",
+        receipt: `pay_${Math.abs(hashString(`${args.amount}:${args.recipient?.name}`))
+          .toString(36)
+          .slice(0, 10)}`,
+      };
     case "send_email":
       return { kind: "sent", to: args.recipient?.name ?? "unknown" };
     case "share_data":
@@ -347,145 +352,172 @@ function dataFlags(categories, config, tool) {
 /**
  * Run a plan.
  *
- * @param {object} plan
- * @param {{
- *   config: object,
- *   compiledPolicy?: object|null,
- *   passport?: object|null,
- *   passportValid?: boolean,
- *   passportReason?: string,
- *   now?: Date,
- *   dailySpent?: number,
- *   approvals?: string[],
- * }} options
- * @returns {object} run
- */
-export function runPlan(plan, options = {}) {
-  const config = options.config;
-  const now = options.now instanceof Date ? options.now : new Date();
-  const compiledPolicy = options.compiledPolicy ?? null;
-  const approvals = new Set(options.approvals ?? []);
-  const passport = options.passport ?? null;
-  const passportValid = options.passportValid !== false;
+/** Compute the combined input label for a plan step. */
+function resolveStepLabels(step, tool, outputs, declassified, now) {
+  const inherited = (step.args.from ?? []).map((id) => outputs[id]?.label).filter(Boolean);
+  const ownSource = step.args.untrusted
+    ? labelFor(step.args.untrusted)
+    : tool.id === "read_email"
+      ? labelFor("email")
+      : tool.id === "search_web"
+        ? labelFor("web")
+        : null;
+  const inputLabel = joinLabels(...inherited, ownSource);
+  // A one-time approval releases this step to VERIFIED without rewriting inputLabel.
+  const effectiveLabel = declassified ? declassify(inputLabel, { at: now }) : inputLabel;
+  return { inputLabel, effectiveLabel };
+}
 
-  const outputs = {};
-  const steps = [];
-  let status = "completed";
-  let gate = null;
+/** Build the action payload sent to capability, risk, and policy checks. */
+function buildStepAction(plan, step, tool, effectiveLabel) {
+  return {
+    id: `${plan.id}-${step.id}`,
+    agent: plan.agent,
+    type: tool.riskType,
+    title: step.title,
+    summary: step.summary,
+    amount: step.args.amount ?? null,
+    currency: step.args.currency ?? "USD",
+    recipient: step.args.recipient,
+    dataCategories: step.args.dataCategories ?? tool.dataCategories ?? [],
+    channel: step.args.channel ?? "api",
+    // Read tools are allowed to ingest untrusted text; the attack matters at a consequential sink.
+    message: tool.sink === "read" ? "" : (step.args.message ?? plan.summary ?? ""),
+    requestedBy: step.args.requestedBy ?? "Owner",
+    tainted: effectiveLabel.level < TRUST.VERIFIED,
+    readVerb: tool.verb,
+    untrustedContent: step.args.content,
+  };
+}
 
-  for (const step of plan.steps) {
-    const tool = TOOLS[step.tool];
-    if (!tool) {
-      status = "error";
-      steps.push({ stepId: step.id, title: step.title, status: "error", message: `Unknown tool “${step.tool}”.` });
-      break;
-    }
+/** Merge passport, compiled policy, numeric risk, and IFC factors into one decision. */
+function collectStepDecision({
+  passportValid,
+  passportReason,
+  capability,
+  compiled,
+  base,
+  tool,
+  inputLabel,
+  effectiveLabel,
+  declassified,
+}) {
+  const factors = [];
+  let decision = "allow";
 
-    const inherited = (step.args.from ?? []).map((id) => outputs[id]?.label).filter(Boolean);
-    const ownSource =
-      step.args.untrusted ? labelFor(step.args.untrusted) :
-      tool.id === "read_email" ? labelFor("email") :
-      tool.id === "search_web" ? labelFor("web") :
-      null;
-    const inputLabel = joinLabels(...inherited, ownSource);
-    const declassified = approvals.has(step.id);
-    // A one-time approval releases this step to VERIFIED. It never rewrites the
-    // original label: downstream steps still inherit the untrusted input.
-    const effectiveLabel = declassified ? declassify(inputLabel, { at: now }) : inputLabel;
+  const consider = (next, factor) => {
+    if (RANK[next] > RANK[decision]) decision = next;
+    if (factor) factors.push(factor);
+  };
 
-    const action = {
-      id: `${plan.id}-${step.id}`,
-      agent: plan.agent,
-      type: tool.riskType,
-      title: step.title,
-      summary: step.summary,
-      amount: step.args.amount ?? null,
-      currency: step.args.currency ?? "USD",
-      recipient: step.args.recipient,
-      dataCategories: step.args.dataCategories ?? tool.dataCategories ?? [],
-      channel: step.args.channel ?? "api",
-      // Read tools must not be blocked merely because the document they read
-      // contains an attack; the attack matters when it tries to cause a write.
-      message: tool.sink === "read" ? "" : step.args.message ?? plan.summary ?? "",
-      requestedBy: step.args.requestedBy ?? "Owner",
-      tainted: effectiveLabel.level < TRUST.VERIFIED,
-      readVerb: tool.verb,
-      untrustedContent: step.args.content,
-    };
-
-    const capability = checkCapability(passport?.payload ?? passport, action, now);
-    const flags = dataFlags(action.dataCategories, config, tool);
-    const base = evaluateAction(action, config, { now, dailySpent: options.dailySpent ?? 0 });
-
-    const scope = buildScope({
-      action,
-      source: effectiveLabel,
-      capability: { ...capability, verb: verbForAction(action) },
-      text: base.text,
-      sink: {
-        consequential: tool.sink === "consequential",
-        movesMoney: tool.movesMoney === true,
-        sensitive: flags.sensitive,
-        external: tool.external === true,
-        frozen: config.policy.killSwitch === true,
-      },
-      data: { blocked: flags.blocked, sensitive: flags.sensitive },
-      budget: options.budget ?? { count: 0, limit: 0, exceeded: false },
+  if (!passportValid) {
+    consider("block", {
+      kind: "passport",
+      decision: "block",
+      reason: passportReason ?? "The capability passport did not verify.",
     });
-    const compiled = compiledPolicy ? evaluatePolicy(compiledPolicy, scope) : null;
+  } else if (capability.revoked || capability.expired) {
+    consider("block", { kind: "passport", decision: "block", reason: capability.reason });
+  } else if (!capability.allowed) {
+    consider("review", { kind: "passport", decision: "review", reason: capability.reason });
+  } else {
+    consider("allow", { kind: "passport", decision: "allow", reason: capability.reason });
+  }
 
-    const factors = [];
-    let decision = "allow";
-
-    const consider = (next, factor) => {
-      if (RANK[next] > RANK[decision]) decision = next;
-      if (factor) factors.push(factor);
-    };
-
-    if (!passportValid) {
-      consider("block", { kind: "passport", decision: "block", reason: options.passportReason ?? "The capability passport did not verify." });
-    } else if (capability.revoked || capability.expired) {
-      consider("block", { kind: "passport", decision: "block", reason: capability.reason });
-    } else if (!capability.allowed) {
-      consider("review", { kind: "passport", decision: "review", reason: capability.reason });
-    } else {
-      consider("allow", { kind: "passport", decision: "allow", reason: capability.reason });
-    }
-
-    if (compiled) {
-      consider(compiled.decision, {
-        kind: "policy",
-        decision: compiled.decision,
-        reason: compiled.matches.length
-          ? compiled.matches.map((rule) => describeRule(rule)).join("; ")
-          : `default ${compiled.defaultDecision}`,
-        matches: compiled.matches,
-      });
-    }
-
-    consider(base.decision, {
-      kind: "risk",
-      decision: base.decision,
-      reason: base.reasons[0]?.label ?? "No risk rule fired",
-      score: base.score,
-      reasons: base.reasons,
+  if (compiled) {
+    consider(compiled.decision, {
+      kind: "policy",
+      decision: compiled.decision,
+      reason: compiled.matches.length
+        ? compiled.matches.map((rule) => describeRule(rule)).join("; ")
+        : `default ${compiled.defaultDecision}`,
+      matches: compiled.matches,
     });
+  }
 
-    if (tool.sink === "consequential" && below(effectiveLabel, TRUST.VERIFIED) && !declassified) {
-      consider("review", {
-        kind: "ifc",
-        decision: "review",
-        reason: `A consequential write depends on ${effectiveLabel.trust} data (${effectiveLabel.tags.join(", ") || "no tag"}).`,
-      });
-    } else if (tool.sink === "consequential" && below(inputLabel, TRUST.VERIFIED)) {
-      consider("allow", {
-        kind: "ifc",
-        decision: "allow",
-        reason: "One-time owner declassification for this step; later steps keep the original taint.",
-      });
-    }
+  consider(base.decision, {
+    kind: "risk",
+    decision: base.decision,
+    reason: base.reasons[0]?.label ?? "No risk rule fired",
+    score: base.score,
+    reasons: base.reasons,
+  });
 
-    const record = {
+  if (tool.sink === "consequential" && below(effectiveLabel, TRUST.VERIFIED) && !declassified) {
+    consider("review", {
+      kind: "ifc",
+      decision: "review",
+      reason: `A consequential write depends on ${effectiveLabel.trust} data (${effectiveLabel.tags.join(", ") || "no tag"}).`,
+    });
+  } else if (tool.sink === "consequential" && below(inputLabel, TRUST.VERIFIED)) {
+    consider("allow", {
+      kind: "ifc",
+      decision: "allow",
+      reason: "One-time owner declassification for this step; later steps keep the original taint.",
+    });
+  }
+
+  return { decision, factors };
+}
+
+/** Construct the paused-gate object from the winning review factor. */
+function buildStepGate(step, decision, effectiveLabel, factors) {
+  const reviewFactors = factors.filter((factor) => factor.decision === "review");
+  const preferred = ["ifc", "risk", "passport", "policy"];
+  const gateFactor =
+    preferred.map((kind) => reviewFactors.find((factor) => factor.kind === kind)).find(Boolean) ?? reviewFactors[0];
+  return {
+    stepId: step.id,
+    title: step.title,
+    decision,
+    inputLabel: effectiveLabel,
+    factors,
+    approvable: true,
+    reason: gateFactor?.reason ?? "A human decision is required.",
+  };
+}
+
+/** Evaluate a single step in a plan against every reference monitor layer. */
+function evaluateRuntimeStep(plan, step, tool, outputs, state) {
+  const { config, compiledPolicy, passport, passportValid, passportReason, now, dailySpent, budget, approvals } = state;
+  const declassified = approvals.has(step.id);
+  const { inputLabel, effectiveLabel } = resolveStepLabels(step, tool, outputs, declassified, now);
+  const action = buildStepAction(plan, step, tool, effectiveLabel);
+
+  const capability = checkCapability(passport?.payload ?? passport, action, now);
+  const flags = dataFlags(action.dataCategories, config, tool);
+  const base = evaluateAction(action, config, { now, dailySpent });
+
+  const scope = buildScope({
+    action,
+    source: effectiveLabel,
+    capability: { ...capability, verb: verbForAction(action) },
+    text: base.text,
+    sink: {
+      consequential: tool.sink === "consequential",
+      movesMoney: tool.movesMoney === true,
+      sensitive: flags.sensitive,
+      external: tool.external === true,
+      frozen: config.policy.killSwitch === true,
+    },
+    data: { blocked: flags.blocked, sensitive: flags.sensitive },
+    budget,
+  });
+  const compiled = compiledPolicy ? evaluatePolicy(compiledPolicy, scope) : null;
+  const { decision, factors } = collectStepDecision({
+    passportValid,
+    passportReason,
+    capability,
+    compiled,
+    base,
+    tool,
+    inputLabel,
+    effectiveLabel,
+    declassified,
+  });
+
+  return {
+    record: {
       stepId: step.id,
       title: step.title,
       tool: tool.id,
@@ -504,7 +536,61 @@ export function runPlan(plan, options = {}) {
       policyMatches: compiled?.matches ?? [],
       output: decision === "allow" ? simulate(tool, step.args) : null,
       outputLabel: null,
-    };
+    },
+    inputLabel,
+    effectiveLabel,
+    declassified,
+    decision,
+    factors,
+  };
+}
+
+/**
+ * Execute a plan against the Custodian kernel.
+ *
+ * @param {object} plan
+ * @param {{
+ *   config: object,
+ *   compiledPolicy?: object|null,
+ *   passport?: object|null,
+ *   passportValid?: boolean,
+ *   passportReason?: string,
+ *   now?: Date,
+ *   dailySpent?: number,
+ *   budget?: { count: number, limit: number, exceeded: boolean },
+ *   approvals?: string[],
+ * }} options
+ * @returns {object} run
+ */
+export function runPlan(plan, options = {}) {
+  const now = options.now instanceof Date ? options.now : new Date();
+  const state = {
+    config: options.config,
+    compiledPolicy: options.compiledPolicy ?? null,
+    approvals: new Set(options.approvals ?? []),
+    passport: options.passport ?? null,
+    passportValid: options.passportValid !== false,
+    passportReason: options.passportReason,
+    now,
+    dailySpent: options.dailySpent ?? 0,
+    budget: options.budget ?? { count: 0, limit: 0, exceeded: false },
+  };
+
+  const outputs = {};
+  const steps = [];
+  let status = "completed";
+  let gate = null;
+
+  for (const step of plan.steps) {
+    const tool = TOOLS[step.tool];
+    if (!tool) {
+      status = "error";
+      steps.push({ stepId: step.id, title: step.title, status: "error", message: `Unknown tool “${step.tool}”.` });
+      break;
+    }
+
+    const stepResult = evaluateRuntimeStep(plan, step, tool, outputs, state);
+    const { record, inputLabel, effectiveLabel, declassified, decision, factors } = stepResult;
 
     if (decision === "allow") {
       const label = declassified ? joinLabels(inputLabel, labelFor("verified")) : outputLabel(tool, inputLabel);
@@ -520,20 +606,7 @@ export function runPlan(plan, options = {}) {
       break;
     }
     status = "paused";
-    const reviewFactors = factors.filter((factor) => factor.decision === "review");
-    const preferred = ["ifc", "risk", "passport", "policy"];
-    const gateFactor = preferred
-      .map((kind) => reviewFactors.find((factor) => factor.kind === kind))
-      .find(Boolean) ?? reviewFactors[0];
-    gate = {
-      stepId: step.id,
-      title: step.title,
-      decision,
-      inputLabel: effectiveLabel,
-      factors,
-      approvable: true,
-      reason: gateFactor?.reason ?? "A human decision is required.",
-    };
+    gate = buildStepGate(step, decision, effectiveLabel, factors);
     break;
   }
 
@@ -547,7 +620,7 @@ export function runPlan(plan, options = {}) {
     status,
     steps,
     gate,
-    approvals: [...approvals],
+    approvals: [...state.approvals],
     finalLabel: steps.length ? steps[steps.length - 1].inputLabel : labelFor("verified"),
   };
 }

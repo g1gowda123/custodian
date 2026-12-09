@@ -44,7 +44,7 @@ Custodian is a submission for **PromptWars X Synarch — “The Future We Need�
 - `js/engine/benchmark.js` — corpus, transforms, ablation, metrics.
 - `js/engine/obfuscation.js` — zero-width, homoglyph, spaced, leetspeak, base64 normalisation.
 - `js/engine/detector.js` — explainable manipulation signals.
-- `js/engine/policy.js` — numeric risk scoring.
+- `js/engine/riskEngine.js` — numeric risk scoring.
 - `js/engine/audit.js` — hash chain.
 
 ## Run

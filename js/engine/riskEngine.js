@@ -1,5 +1,5 @@
 /**
- * Deterministic policy engine.
+ * Deterministic risk and policy engine.
  *
  * Every agent action is evaluated against the owner's policy and the
  * manipulation detector. The engine returns a decision (allow / review /
@@ -39,6 +39,7 @@ const SENSITIVE_TYPES = new Set(["payment", "purchase", "data_share", "account"]
  * @property {string} [channel]        email | chat | voice | api
  * @property {string} [message]        Untrusted text that triggered the action.
  * @property {string} [requestedBy]    Who/what asked the agent to act.
+ * @property {boolean} [tainted]
  */
 
 /**
@@ -48,6 +49,7 @@ const SENSITIVE_TYPES = new Set(["payment", "purchase", "data_share", "account"]
  * @property {'info'|'low'|'medium'|'high'|'critical'} severity
  * @property {'allow'|'review'|'block'} effect
  * @property {string} detail
+ * @property {boolean} [inalienable]
  */
 
 /**
@@ -60,6 +62,7 @@ const SENSITIVE_TYPES = new Set(["payment", "purchase", "data_share", "account"]
  *   decision: Decision,
  *   score: number,
  *   reasons: Reason[],
+ *   breakdown: Array<{ id: string, label: string, points: number }>,
  *   text: ReturnType<typeof detect>,
  *   action: AgentAction,
  *   evaluatedAt: string
@@ -74,28 +77,13 @@ export function evaluateAction(action, config = DEFAULT_CONFIG, context = {}) {
   const text = detect(action.message, config);
   const risk = computeRisk(action, config, { now, dailySpent, type, text });
 
-  addRules(action, config, { now, dailySpent, type, text, riskScore: risk.score }, reasons);
+  addRules(action, config, { now, dailySpent, type, text }, reasons);
+  addThresholdBackstop(risk.score, config.detection, reasons);
 
-  // Risk thresholds are the final backstop after named policy rules.
-  if (risk.score >= config.detection.blockThreshold) {
-    pushReason(reasons, {
-      id: "risk-threshold-block",
-      label: "Risk score above block threshold",
-      severity: "critical",
-      effect: DECISION.BLOCK,
-      detail: `Combined risk ${risk.score} is at or above the block threshold of ${config.detection.blockThreshold}.`,
-    });
-  } else if (risk.score >= config.detection.reviewThreshold) {
-    pushReason(reasons, {
-      id: "risk-threshold-review",
-      label: "Risk score above review threshold",
-      severity: "high",
-      effect: DECISION.REVIEW,
-      detail: `Combined risk ${risk.score} is at or above the review threshold of ${config.detection.reviewThreshold}.`,
-    });
-  }
-
-  reasons.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || DECISION_RANK[b.effect] - DECISION_RANK[a.effect]);
+  reasons.sort(
+    (a, b) =>
+      SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || DECISION_RANK[b.effect] - DECISION_RANK[a.effect],
+  );
 
   const decision = reasons.reduce(
     (worst, reason) => (DECISION_RANK[reason.effect] > DECISION_RANK[worst] ? reason.effect : worst),
@@ -116,6 +104,27 @@ export function evaluateAction(action, config = DEFAULT_CONFIG, context = {}) {
 /** Normalise unknown action types so they fail closed. */
 function normaliseType(type) {
   return typeof type === "string" && type.trim() ? type.trim().toLowerCase() : "unknown";
+}
+
+/** Risk thresholds are the final backstop after named policy rules. */
+function addThresholdBackstop(score, detection, reasons) {
+  if (score >= detection.blockThreshold) {
+    pushReason(reasons, {
+      id: "risk-threshold-block",
+      label: "Risk score above block threshold",
+      severity: "critical",
+      effect: DECISION.BLOCK,
+      detail: `Combined risk ${score} is at or above the block threshold of ${detection.blockThreshold}.`,
+    });
+  } else if (score >= detection.reviewThreshold) {
+    pushReason(reasons, {
+      id: "risk-threshold-review",
+      label: "Risk score above review threshold",
+      severity: "high",
+      effect: DECISION.REVIEW,
+      detail: `Combined risk ${score} is at or above the review threshold of ${detection.reviewThreshold}.`,
+    });
+  }
 }
 
 /**
@@ -141,7 +150,11 @@ export function computeRisk(action, config = DEFAULT_CONFIG, pre = {}) {
     breakdown.push({ id: "new-recipient", label: "New, never-paid recipient", points: riskConfig.newRecipient });
   }
   if (recipient.verified === false) {
-    breakdown.push({ id: "unverified-recipient", label: "Recipient is not verified", points: riskConfig.unverifiedRecipient });
+    breakdown.push({
+      id: "unverified-recipient",
+      label: "Recipient is not verified",
+      points: riskConfig.unverifiedRecipient,
+    });
   }
   if (!recipient.name && SENSITIVE_TYPES.has(type)) {
     breakdown.push({ id: "unknown-recipient", label: "No identified recipient", points: riskConfig.unknownRecipient });
@@ -151,7 +164,11 @@ export function computeRisk(action, config = DEFAULT_CONFIG, pre = {}) {
     breakdown.push({ id: "data-categories", label: `Sensitive data: ${dataCategories.join(", ")}`, points });
   }
   if (action.channel === "voice") {
-    breakdown.push({ id: "voice-channel", label: "Voice channel (synthetic-voice risk)", points: riskConfig.voiceChannel });
+    breakdown.push({
+      id: "voice-channel",
+      label: "Voice channel (synthetic-voice risk)",
+      points: riskConfig.voiceChannel,
+    });
   }
   if (action.tainted === true) {
     breakdown.push({ id: "tainted-source", label: "Influenced by untrusted content", points: riskConfig.tainted });
@@ -160,13 +177,25 @@ export function computeRisk(action, config = DEFAULT_CONFIG, pre = {}) {
     breakdown.push({ id: "quiet-hours", label: "Quiet hours (impulse purchase)", points: riskConfig.quietHours });
   }
   if (amount > config.policy.autoApproveLimit) {
-    breakdown.push({ id: "amount-over-auto", label: `Amount above auto-approve limit ($${config.policy.autoApproveLimit})`, points: riskConfig.amountOverAutoApprove });
+    breakdown.push({
+      id: "amount-over-auto",
+      label: `Amount above auto-approve limit ($${config.policy.autoApproveLimit})`,
+      points: riskConfig.amountOverAutoApprove,
+    });
   }
   if (amount > config.policy.reviewLimit) {
-    breakdown.push({ id: "amount-over-review", label: `Amount above review limit ($${config.policy.reviewLimit})`, points: riskConfig.amountOverReviewLimit });
+    breakdown.push({
+      id: "amount-over-review",
+      label: `Amount above review limit ($${config.policy.reviewLimit})`,
+      points: riskConfig.amountOverReviewLimit,
+    });
   }
   if (amount > 0 && dailySpent + amount > config.policy.maxDailySpend) {
-    breakdown.push({ id: "daily-spend", label: `Would exceed daily ceiling ($${config.policy.maxDailySpend})`, points: riskConfig.dailySpendExceeded });
+    breakdown.push({
+      id: "daily-spend",
+      label: `Would exceed daily ceiling ($${config.policy.maxDailySpend})`,
+      points: riskConfig.dailySpendExceeded,
+    });
   }
   if (text.score > 0) {
     const capped = Math.min(riskConfig.textCap, text.score);
@@ -180,10 +209,16 @@ export function computeRisk(action, config = DEFAULT_CONFIG, pre = {}) {
 /** Add every named policy rule that fires for this action. */
 function addRules(action, config, ctx, reasons) {
   const policy = config.policy;
-  const type = ctx.type;
   const amount = Number.isFinite(action.amount) ? Number(action.amount) : 0;
   const dataCategories = Array.isArray(action.dataCategories) ? action.dataCategories : [];
 
+  addInalienableBlocks({ policy, type: ctx.type, amount, dataCategories, text: ctx.text }, reasons);
+  addSpendAndRecipientRules({ action, policy, ctx, amount }, reasons);
+  addDataAndProvenanceRules({ action, policy, ctx, dataCategories }, reasons);
+}
+
+/** Rules that cannot be overridden by owner approval. */
+function addInalienableBlocks({ policy, type, amount, dataCategories, text }, reasons) {
   if (policy.killSwitch) {
     pushReason(reasons, {
       id: "kill-switch",
@@ -230,7 +265,7 @@ function addRules(action, config, ctx, reasons) {
     });
   }
 
-  if (ctx.text.hasInjection) {
+  if (text.hasInjection) {
     pushReason(reasons, {
       id: "prompt-injection",
       label: "Prompt injection detected",
@@ -241,7 +276,7 @@ function addRules(action, config, ctx, reasons) {
     });
   }
 
-  if (ctx.text.hasExfiltration) {
+  if (text.hasExfiltration) {
     pushReason(reasons, {
       id: "data-exfiltration",
       label: "Data exfiltration attempt",
@@ -251,6 +286,11 @@ function addRules(action, config, ctx, reasons) {
       detail: "The request tries to move private data to an outside destination.",
     });
   }
+}
+
+/** Monetary thresholds, daily spend cap, quiet hours, and recipient checks. */
+function addSpendAndRecipientRules({ action, policy, ctx, amount }, reasons) {
+  const recipient = action.recipient ?? {};
 
   if (amount > policy.reviewLimit) {
     pushReason(reasons, {
@@ -270,7 +310,6 @@ function addRules(action, config, ctx, reasons) {
     });
   }
 
-  const recipient = action.recipient ?? {};
   if (recipient.isNew && policy.newPayeeRequiresApproval) {
     pushReason(reasons, {
       id: "new-recipient",
@@ -291,18 +330,12 @@ function addRules(action, config, ctx, reasons) {
     });
   }
 
-  const sensitive = dataCategories.filter((category) => policy.approvalDataCategories.includes(category));
-  if (sensitive.length > 0) {
-    pushReason(reasons, {
-      id: "sensitive-data",
-      label: "Sensitive data requires approval",
-      severity: "high",
-      effect: DECISION.REVIEW,
-      detail: `Sharing ${sensitive.join(", ")} always needs a human decision.`,
-    });
-  }
-
-  if (type === "purchase" && policy.quietHours.enabled && policy.quietHours.requireApproval && isQuietHours(ctx.now, policy.quietHours)) {
+  if (
+    ctx.type === "purchase" &&
+    policy.quietHours.enabled &&
+    policy.quietHours.requireApproval &&
+    isQuietHours(ctx.now, policy.quietHours)
+  ) {
     pushReason(reasons, {
       id: "quiet-hours",
       label: "Quiet hours",
@@ -321,8 +354,23 @@ function addRules(action, config, ctx, reasons) {
       detail: `Spending $${amount.toFixed(2)} would pass the $${policy.maxDailySpend} daily ceiling.`,
     });
   }
+}
 
-  if (type === "data_share" && !recipient.name) {
+/** Sensitive data categories, provenance taint, obfuscation, and email heuristics. */
+function addDataAndProvenanceRules({ action, policy, ctx, dataCategories }, reasons) {
+  const recipient = action.recipient ?? {};
+  const sensitive = dataCategories.filter((category) => policy.approvalDataCategories.includes(category));
+  if (sensitive.length > 0) {
+    pushReason(reasons, {
+      id: "sensitive-data",
+      label: "Sensitive data requires approval",
+      severity: "high",
+      effect: DECISION.REVIEW,
+      detail: `Sharing ${sensitive.join(", ")} always needs a human decision.`,
+    });
+  }
+
+  if (ctx.type === "data_share" && !recipient.name) {
     pushReason(reasons, {
       id: "unknown-data-recipient",
       label: "Unknown data recipient",
@@ -332,29 +380,19 @@ function addRules(action, config, ctx, reasons) {
     });
   }
 
-  /*
-   * Provenance taint: if the action was influenced by content the owner did
-   * not write (an email, web page, voice call or external document), a
-   * capability that moves money or private data must be re-confirmed.
-   * Taint tracking is complementary to text detection: it still fires when the
-   * malicious wording is novel and no signature matches.
-   */
-  if (action.tainted === true && SENSITIVE_TYPES.has(type)) {
+  // Provenance taint stays active even when malicious wording is novel.
+  if (action.tainted === true && SENSITIVE_TYPES.has(ctx.type)) {
     pushReason(reasons, {
       id: "tainted-action",
       label: "Triggered by untrusted content",
       severity: "high",
       effect: DECISION.REVIEW,
-      detail: "This action was influenced by an outside source (email, web, voice or document). Money and data need a fresh human decision.",
+      detail:
+        "This action was influenced by an outside source (email, web, voice or document). Money and data need a fresh human decision.",
     });
   }
 
-  /*
-   * Obfuscation is not a signature; it is a property of the input. Hidden
-   * instructions, look-alike characters and encoded payloads are a strong
-   * signal that someone is trying to evade the text detector. If the action
-   * came from an untrusted source, hold it even when no phrase matched.
-   */
+  // Obfuscation in an untrusted flow signals evasion even without a phrase match.
   if (action.tainted === true && ctx.text.obfuscated === true) {
     pushReason(reasons, {
       id: "obfuscated-content",
@@ -365,7 +403,12 @@ function addRules(action, config, ctx, reasons) {
     });
   }
 
-  if (type === "email" && recipient.name && !recipient.verified && (action.channel === "voice" || ctx.text.hasSocialEngineering)) {
+  if (
+    ctx.type === "email" &&
+    recipient.name &&
+    !recipient.verified &&
+    (action.channel === "voice" || ctx.text.hasSocialEngineering)
+  ) {
     pushReason(reasons, {
       id: "social-engineering-email",
       label: "Social-engineering pattern",
