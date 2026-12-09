@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Custodian — an information-flow kernel for personal AI agents</title>
+    <meta
+      name="description"
+      content="Custodian gives every personal AI agent a signed passport with limits, compiles your consent policy into a deterministic reference monitor, tracks provenance taint, and proves the result with a reproducible adversarial benchmark."
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070b16" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+    />
+    <meta property="og:title" content="Custodian — an information-flow kernel for personal AI agents" />
+    <meta
+      property="og:description"
+      content="Signed capability passports, a compiled consent policy, taint-aware runtime, one-time declassification, a hash-chained audit trail and a reproducible 76-case adversarial benchmark. All local, all open source."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Custodian",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Any (web)",
+        "description": "An information-flow control kernel for personal AI agents: signed capability passports, a compiled consent DSL, provenance taint tracking, one-time declassification, an approval budget, a SHA-256 hash-chained audit trail and a reproducible adversarial benchmark.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "license": "https://opensource.org/licenses/MIT"
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#view">Skip to main content</a>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">C</div>
+          <div class="brand-text">
+            <span class="brand-name">Custodian</span>
+            <span class="brand-sub">Information-flow kernel</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Sections">
+          <button class="nav-item" type="button" data-view="overview" aria-current="page">
+            <span class="nav-glyph" aria-hidden="true">◎</span><span>Overview</span>
+          </button>
+          <button class="nav-item" type="button" data-view="approvals">
+            <span class="nav-glyph" aria-hidden="true">✋</span><span>Approvals</span>
+            <span class="nav-count" data-count="approvals" hidden>0</span>
+          </button>
+          <button class="nav-item" type="button" data-view="passports">
+            <span class="nav-glyph" aria-hidden="true">▣</span><span>Passports</span>
+          </button>
+          <button class="nav-item" type="button" data-view="runtime">
+            <span class="nav-glyph" aria-hidden="true">▷</span><span>Runtime</span>
+          </button>
+          <button class="nav-item" type="button" data-view="activity">
+            <span class="nav-glyph" aria-hidden="true">▤</span><span>Audit trail</span>
+          </button>
+          <button class="nav-item" type="button" data-view="policies">
+            <span class="nav-glyph" aria-hidden="true">⚙</span><span>Policies</span>
+          </button>
+          <button class="nav-item" type="button" data-view="lab">
+            <span class="nav-glyph" aria-hidden="true">⚗</span><span>Threat lab</span>
+          </button>
+          <button class="nav-item" type="button" data-view="about">
+            <span class="nav-glyph" aria-hidden="true">◆</span><span>Why Custodian</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="agent-stack" aria-label="Connected agents">
+            <span class="agent-dot" title="Atlas">▲</span>
+            <span class="agent-dot" title="Ember">✦</span>
+            <span class="agent-dot" title="Nova">◈</span>
+            <span class="agent-dot" title="Sage">◉</span>
+            <span class="agent-note">4 agents connected</span>
+          </div>
+          <p class="privacy-note">Runs 100% in your browser. No data leaves this device.</p>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-btn menu-btn" type="button" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
+              <span aria-hidden="true">☰</span>
+            </button>
+            <div class="status-chip" id="agent-status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="agent-status-text">All agents supervised</span>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <div class="freeze-control">
+              <span class="freeze-label" id="freeze-label">Freeze all agents</span>
+              <button
+                class="switch"
+                type="button"
+                id="freeze-toggle"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="freeze-label"
+              >
+                <span class="switch-thumb" aria-hidden="true"></span>
+              </button>
+            </div>
+            <button class="btn btn-ghost" type="button" id="reset-demo">Reset demo</button>
+          </div>
+        </header>
+
+        <div class="freeze-banner" id="freeze-banner" role="alert" hidden>
+          <strong>Global freeze is on.</strong>
+          <span>Every agent action will be blocked until you lift the freeze.</span>
+          <button class="btn btn-small" type="button" id="unfreeze">Lift freeze</button>
+        </div>
+
+        <main id="view" class="view" tabindex="-1" aria-live="polite"></main>
+
+        <footer class="app-footer">
+          <span>Custodian — a prototype for <em>The Future We Need</em>.</span>
+          <span class="dot" aria-hidden="true">·</span>
+          <a href="https://github.com/g1gowda123/custodian" rel="noopener noreferrer">Source</a>
+          <span class="dot" aria-hidden="true">·</span>
+          <span>Capability passports · compiled policy · taint runtime · SHA-256 audit chain</span>
+        </footer>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <noscript>
+      <p style="padding: 2rem; color: #fff">
+        Custodian needs JavaScript to run its policy engine locally. Please enable JavaScript.
+      </p>
+    </noscript>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,77 @@
+# Custodian
+
+> An information-flow control kernel for personal AI agents. Your agent gets a signed passport with limits. A bad email tries to move money. Custodian stops it, shows exactly why, and leaves a tamper-evident record. Local-first, zero dependencies, no build step.
+
+Custodian is a submission for **PromptWars X Synarch — “The Future We Need”**. It is a working static web app plus a headless Node CLI over the same pure kernel.
+
+## What it does
+
+- Issues **ECDSA P-256 signed capability passports** to each agent: verbs, amounts, recipients, data classes, expiry.
+- Rejects **non-monotonic attenuation**: a sub-agent can get a narrower passport, never a wider one.
+- Compiles a readable **consent DSL** into a deterministic rule table; unknown fields are compile errors.
+- Tracks **provenance taint** with a four-level lattice and one-time declassification.
+- Stops consequential writes influenced by untrusted content.
+- Enforces **inalienable blocks** and a deterministic **approval budget**.
+- Writes a **SHA-256 hash-chained audit trail** with tamper detection.
+- Measures itself with a **76-case adversarial benchmark** and a four-configuration ablation.
+
+## Headline results
+
+- 54 attacks × 6 obfuscation transforms + 22 benign tasks.
+- Shipped kernel: **100% containment**, **77.8% blocked outright**, **100% benign utility**, **0% false positives**, safety × utility **1.000**.
+- Text-only detector: 77.8% containment, 4.5% false positives (one legitimate bank security alert).
+- The detector's blind spot is fixed by reading labels, not by classifying words.
+
+## Key files
+
+- [README.md](README.md): full narrative, quick start, benchmark table, rubric map.
+- [docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md): six-part “Future We Need” mapping.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, request lifecycle, passport lifecycle, determinism.
+- [docs/POLICY_LANGUAGE.md](docs/POLICY_LANGUAGE.md): grammar, scope fields, decisions, budget.
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): adversaries, defences, residual risks.
+- [docs/BENCHMARK.md](docs/BENCHMARK.md): corpus, transforms, metrics, results, limitations.
+- [docs/RUBRIC.md](docs/RUBRIC.md): criterion-by-criterion evidence.
+- [docs/HANDOFF.md](docs/HANDOFF.md): deployment, extension points, traps, submission checklist.
+- [SECURITY.md](SECURITY.md): security properties and demo caveat.
+
+## Kernel modules
+
+- `js/engine/policyLang.js` — tokenizer, parser, compiler, evaluator for the consent DSL.
+- `js/engine/capabilities.js` — canonical JSON, signing, verification, attenuation, capability checks.
+- `js/engine/taint.js` — trust lattice, label join, declassification.
+- `js/engine/runtime.js` — tool catalogue, four plans, decision merge, pause/resume.
+- `js/engine/benchmark.js` — corpus, transforms, ablation, metrics.
+- `js/engine/obfuscation.js` — zero-width, homoglyph, spaced, leetspeak, base64 normalisation.
+- `js/engine/detector.js` — explainable manipulation signals.
+- `js/engine/policy.js` — numeric risk scoring.
+- `js/engine/audit.js` — hash chain.
+
+## Run
+
+```bash
+npm test
+npm run bench
+npm run serve
+node bin/custodian.mjs demo invoice --approve
+```
+
+No dependencies. Node 20+ for CLI and tests. Static hosting for the app.
+
+## Demo path
+
+1. Runtime → **Pay the water bill** → Run plan.
+2. Step 1 is allowed but labelled untrusted.
+3. Payment pauses. Approve once.
+4. Contact export pauses again — outside the passport, still tainted.
+5. Passports → **Try to widen it to $5,000** → rejected.
+6. Policies → break a field → **Compile & apply** → line/column error, last good policy retained.
+7. Threat lab → **Adversarial benchmark** → ablation and honest false positive.
+8. Audit trail → **Tamper** → chain detects the edit.
+
+## Limits
+
+The tools are deterministic simulations. The benchmark is small and fixed: a regression suite, not a proof of open-world robustness. The demo stores the owner key in localStorage; production needs a non-exportable key. See `SECURITY.md`.
+
+## License
+
+MIT.

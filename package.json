@@ -1,0 +1,29 @@
+{
+  "name": "custodian",
+  "version": "1.0.0",
+  "description": "Custodian — a consent and safety layer for personal AI agents.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "test:watch": "node --test --watch tests/",
+    "demo": "node bin/custodian.mjs demo invoice --approve",
+    "bench": "node bin/custodian.mjs bench",
+    "verify": "node bin/custodian.mjs verify",
+    "policy": "node bin/custodian.mjs policy",
+    "passport": "node bin/custodian.mjs passport",
+    "serve": "python3 -m http.server 8080"
+  },
+  "keywords": [
+    "ai-agents",
+    "agent-security",
+    "prompt-injection",
+    "consent",
+    "privacy",
+    "human-in-the-loop"
+  ]
+}
