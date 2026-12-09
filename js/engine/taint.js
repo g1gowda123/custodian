@@ -20,6 +20,7 @@ export const TRUST = Object.freeze({
   OWNER: 3,
 });
 
+/** Human-readable name for each trust level, indexed by level. */
 export const TRUST_NAMES = Object.freeze({
   0: "untrusted",
   1: "external",

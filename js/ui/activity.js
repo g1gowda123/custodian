@@ -5,6 +5,7 @@
 import { h, formatTime } from "../dom.js";
 import { viewHead, card, emptyState, riskMeter, hashCode } from "./widgets.js";
 
+/** Map an audit decision to its badge class and human label. */
 const DECISION_BADGES = {
   allow: ["badge-allow", "Allowed"],
   approved: ["badge-allow", "Approved"],
@@ -18,6 +19,14 @@ function entryBadge(decision) {
   return h("span", { class: `badge ${cls}` }, label);
 }
 
+/**
+ * Render the audit trail: the integrity banner, the decision table and the
+ * verify/tamper/download controls.
+ *
+ * @param {object} state hydrated store state
+ * @param {object} ctx store and toast callbacks
+ * @returns {HTMLElement}
+ */
 export function renderActivity(state, ctx) {
   const chain = state.audit;
   const entries = [...chain.entries].sort((a, b) => b.seq - a.seq);
@@ -48,6 +57,7 @@ export function renderActivity(state, ctx) {
   return view;
 }
 
+/** The banner shown before the owner runs an integrity check. */
 function initialVerifyBanner(entryCount) {
   return h(
     "div",
@@ -63,6 +73,7 @@ function initialVerifyBanner(entryCount) {
   );
 }
 
+/** The hash-chained decision table, newest first. */
 function auditTableCard(entries) {
   return card(
     {
@@ -99,6 +110,7 @@ function auditTableCard(entries) {
   );
 }
 
+/** One audit entry: sequence, time, agent, action, decision, risk and hash. */
 function auditRow(entry) {
   const meterDecision =
     entry.decision === "approved" ? "allow" : entry.decision === "denied" ? "block" : entry.decision;
@@ -115,6 +127,7 @@ function auditRow(entry) {
   );
 }
 
+/** Attach verify, tamper and download handlers to the rendered view. */
 function wireActivityActions(view, banner, chain, ctx) {
   const verifyBtn = view.querySelector("#verify-btn");
   const tamperBtn = view.querySelector("#tamper-btn");

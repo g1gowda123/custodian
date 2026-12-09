@@ -81,7 +81,7 @@ node bin/custodian.mjs bench --json
 ```bash
 git clone https://github.com/g1gowda123/custodian
 cd custodian
-npm test                       # 123 tests, no dependencies
+npm test                       # 123 tests, Node built-ins only
 npm run serve                  # http://localhost:8080
 ```
 
@@ -100,7 +100,7 @@ Deploy:
 - **GitHub Pages:** push to `main`; the workflow in `.github/workflows/pages.yml` publishes the static app.
 - **Vercel:** import the repo; `vercel.json` sets the static build and security headers.
 
-There is no build step and no package to install. The app is vanilla ES modules, one stylesheet and static assets.
+There is no build step and no runtime package to install. The app is vanilla ES modules, one stylesheet and static assets. ESLint and Prettier are dev-only tools used by the CI gate; the shipped app never loads them.
 
 ---
 

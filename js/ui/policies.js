@@ -8,6 +8,14 @@ import { describeRule } from "../engine/policyLang.js";
 
 const DATA_CATEGORIES = ["financial", "health", "contacts", "location", "messages", "photos"];
 
+/**
+ * Render the safety envelope: the plain-language summary, the consent-policy
+ * compiler, and the adjustable parameters grouped by concern.
+ *
+ * @param {object} state hydrated store state
+ * @param {object} ctx navigation, store and toast callbacks
+ * @returns {HTMLElement}
+ */
 export function renderPolicies(state, ctx) {
   const policy = state.config.policy;
   const detection = state.config.detection;
@@ -29,6 +37,7 @@ export function renderPolicies(state, ctx) {
   );
 }
 
+/** The whole money envelope as one sentence the owner can read back. */
 function envelopeSummaryCard(policy) {
   return card(
     { title: "The envelope, in one sentence", sub: "Read this back to yourself before you loosen anything." },
@@ -46,6 +55,7 @@ function envelopeSummaryCard(policy) {
   );
 }
 
+/** Money rails: auto-approve, review, hard block and the daily ceiling. */
 function spendingLimitsCard(policy, commit) {
   return card(
     { title: "Spending limits", sub: "The money rails your agents may use." },
@@ -96,6 +106,7 @@ function spendingLimitsCard(policy, commit) {
   );
 }
 
+/** Conditions that force a human decision, including the approval budget. */
 function humanApprovalCard(policy, commit) {
   const quietLabel = `Quiet hours (${String(policy.quietHours.start).padStart(2, "0")}:00–${String(policy.quietHours.end).padStart(2, "0")}:00)`;
   return card(
@@ -138,6 +149,7 @@ function humanApprovalCard(policy, commit) {
   );
 }
 
+/** Data categories that need explicit consent, plus the inalienable blocks. */
 function sensitiveDataCard(policy, commit) {
   return card(
     { title: "Sensitive data", sub: "Categories that always need an explicit decision." },
@@ -174,6 +186,7 @@ function sensitiveDataCard(policy, commit) {
   );
 }
 
+/** Risk-score thresholds and the documented URL overrides for a live demo. */
 function riskThresholdsCard(detection, commit) {
   return card(
     { title: "Risk thresholds", sub: "When the combined risk score forces a stop." },
@@ -209,6 +222,7 @@ function riskThresholdsCard(detection, commit) {
   );
 }
 
+/** The consent DSL editor and the compiled rule table, side by side. */
 function policyCompiler(state, ctx) {
   const compiled = state.compiledPolicy;
   const errors = state.policyErrors ?? [];
@@ -244,6 +258,7 @@ function policyCompiler(state, ctx) {
   );
 }
 
+/** Rule count, restore action and apply action for the compiler card. */
 function compilerHeaderActions(compiled, rules, ctx, onCompile) {
   return h(
     "div",
@@ -266,6 +281,7 @@ function compilerHeaderActions(compiled, rules, ctx, onCompile) {
   );
 }
 
+/** The source editor, with compile errors shown beneath it. */
 function policyEditorPane(textarea, errors) {
   return h(
     "div",
@@ -293,6 +309,7 @@ function policyEditorPane(textarea, errors) {
   );
 }
 
+/** The compiled rule table and its budget summary. */
 function compiledRulesPane(compiled, rules) {
   return h(
     "div",
@@ -359,6 +376,10 @@ function compiledRulesPane(compiled, rules) {
   );
 }
 
+/**
+ * A range input with a live value readout and an accessible description.
+ * The value is only committed on `change`, so dragging does not rewrite state.
+ */
 function numberField({ id, label, hint, value, min, max, step, unit, onCommit }) {
   const inputId = `p-${id}`;
   const hintId = `${inputId}-hint`;
@@ -388,6 +409,7 @@ function numberField({ id, label, hint, value, min, max, step, unit, onCommit })
   );
 }
 
+/** A labelled checkbox that commits its new value immediately. */
 function checkRow({ id, label, checked, onCommit }) {
   const inputId = `c-${id}`;
   return h(

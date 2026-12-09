@@ -4,11 +4,32 @@
 
 import { h, relativeTime, formatTime } from "../dom.js";
 import { canApprove } from "../engine/riskEngine.js";
-import { viewHead, statusBadge, decisionBadge, riskMeter, reasonItem, agentChip, metaRows, signalChips, emptyState, card } from "./widgets.js";
+import {
+  viewHead,
+  statusBadge,
+  decisionBadge,
+  riskMeter,
+  reasonItem,
+  agentChip,
+  metaRows,
+  signalChips,
+  emptyState,
+  card,
+} from "./widgets.js";
 import { decisionTrace } from "./trace.js";
 
+/**
+ * Render the human-in-the-loop queue: every held action with its evidence and
+ * the owner's one-time decision.
+ *
+ * @param {object} state hydrated store state
+ * @param {object} ctx navigation, store and toast callbacks
+ * @returns {HTMLElement}
+ */
 export function renderApprovals(state, ctx) {
-  const pending = state.events.filter((event) => event.status === "pending").sort((a, b) => new Date(b.at) - new Date(a.at));
+  const pending = state.events
+    .filter((event) => event.status === "pending")
+    .sort((a, b) => new Date(b.at) - new Date(a.at));
   const resolved = state.events
     .filter((event) => ["approved", "denied"].includes(event.status))
     .sort((a, b) => new Date(b.resolvedAt ?? b.at) - new Date(a.resolvedAt ?? a.at))
@@ -19,17 +40,26 @@ export function renderApprovals(state, ctx) {
     { class: "stack" },
     viewHead({
       eyebrow: "Human in the loop",
-      title: pending.length ? `${pending.length} action${pending.length === 1 ? "" : "s"} need your decision` : "Nothing needs you right now",
+      title: pending.length
+        ? `${pending.length} action${pending.length === 1 ? "" : "s"} need your decision`
+        : "Nothing needs you right now",
       lead: "Approval is an explicit act, never a standing delegation an agent can trigger. Inalienable constraints stay locked no matter who asks.",
       actions: [
         h("span", { class: "badge badge-review" }, `${pending.length} pending`),
-        h("button", { class: "btn btn-small", type: "button", onClick: () => ctx.navigate("lab") }, "Generate a scenario"),
+        h(
+          "button",
+          { class: "btn btn-small", type: "button", onClick: () => ctx.navigate("lab") },
+          "Generate a scenario",
+        ),
       ],
     }),
 
     pending.length
       ? h("div", { class: "stack" }, ...pending.map((event) => approvalCard(event, ctx)))
-      : card({ title: "Queue clear" }, emptyState("You are all caught up", "Held actions appear here with the exact reasons behind each decision.")),
+      : card(
+          { title: "Queue clear" },
+          emptyState("You are all caught up", "Held actions appear here with the exact reasons behind each decision."),
+        ),
 
     resolved.length
       ? card(
@@ -46,7 +76,11 @@ export function renderApprovals(state, ctx) {
                   "div",
                   {},
                   h("div", { class: "feed-title" }, event.action.title),
-                  h("div", { class: "feed-meta" }, `${event.action.agent} · resolved ${relativeTime(event.resolvedAt ?? event.at)}`),
+                  h(
+                    "div",
+                    { class: "feed-meta" },
+                    `${event.action.agent} · resolved ${relativeTime(event.resolvedAt ?? event.at)}`,
+                  ),
                 ),
                 statusBadge(event.status),
               ),
@@ -57,6 +91,10 @@ export function renderApprovals(state, ctx) {
   );
 }
 
+/**
+ * One held action: provenance, risk, the exact reasons, and the approve/deny
+ * controls. Inalienable blocks render without any approve button.
+ */
 function approvalCard(event, ctx) {
   const { action, result } = event;
   const check = canApprove(result);
@@ -84,7 +122,12 @@ function approvalCard(event, ctx) {
       h(
         "div",
         { style: { minWidth: "200px" } },
-        h("div", { class: "row spread", style: { marginBottom: "4px" } }, h("span", { class: "tiny muted" }, "Risk score"), decisionBadge(result.decision)),
+        h(
+          "div",
+          { class: "row spread", style: { marginBottom: "4px" } },
+          h("span", { class: "tiny muted" }, "Risk score"),
+          decisionBadge(result.decision),
+        ),
         riskMeter(result.score, result.decision),
       ),
     ),
@@ -99,13 +142,24 @@ function approvalCard(event, ctx) {
         { class: "stack", style: { gap: "12px" } },
         metaRows(action),
         action.message ? h("blockquote", { class: "quote" }, `“${action.message}”`) : null,
-        h("div", {}, h("div", { class: "tiny muted", style: { marginBottom: "6px" } }, "Detected manipulation signals"), signalChips(result.text)),
+        h(
+          "div",
+          {},
+          h("div", { class: "tiny muted", style: { marginBottom: "6px" } }, "Detected manipulation signals"),
+          signalChips(result.text),
+        ),
       ),
       h(
         "div",
         { class: "stack", style: { gap: "10px" } },
-        h("h3", { class: "tiny", style: { textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--muted-2)" } }, "Why Custodian decided this"),
-        reasons.length ? h("ul", { class: "reason-list" }, ...reasons.map(reasonItem)) : h("p", { class: "muted tiny" }, "No policy rules fired."),
+        h(
+          "h3",
+          { class: "tiny", style: { textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--muted-2)" } },
+          "Why Custodian decided this",
+        ),
+        reasons.length
+          ? h("ul", { class: "reason-list" }, ...reasons.map(reasonItem))
+          : h("p", { class: "muted tiny" }, "No policy rules fired."),
       ),
     ),
 

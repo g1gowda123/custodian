@@ -90,7 +90,9 @@ export function fragment(...children) {
 export function money(amount, currency = "USD") {
   if (!Number.isFinite(Number(amount))) return "—";
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(amount));
+    return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(
+      Number(amount),
+    );
   } catch {
     return `$${Number(amount).toFixed(2)}`;
   }
@@ -100,7 +102,12 @@ export function money(amount, currency = "USD") {
 export function formatTime(value) {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 
 /** Clock time only, e.g. "14:32". */

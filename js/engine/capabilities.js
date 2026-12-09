@@ -169,7 +169,10 @@ export function attenuate(parent, requested, now = new Date()) {
 
     const fits = covering.some((candidate) => {
       const issues = [];
-      if (candidate.maxAmount !== undefined && (child.maxAmount === undefined || child.maxAmount > candidate.maxAmount)) {
+      if (
+        candidate.maxAmount !== undefined &&
+        (child.maxAmount === undefined || child.maxAmount > candidate.maxAmount)
+      ) {
         issues.push("amount");
       }
       if (!subset(child.recipients, candidate.recipients)) issues.push("recipients");
@@ -178,7 +181,10 @@ export function attenuate(parent, requested, now = new Date()) {
       if (child.requireVerified === true && candidate.requireVerified !== true) {
         // Narrowing to only-verified is allowed; it is stricter, not wider.
       }
-      if (candidate.maxPerDay !== undefined && (child.maxPerDay === undefined || child.maxPerDay > candidate.maxPerDay)) {
+      if (
+        candidate.maxPerDay !== undefined &&
+        (child.maxPerDay === undefined || child.maxPerDay > candidate.maxPerDay)
+      ) {
         issues.push("daily count");
       }
       return issues.length === 0;
@@ -211,10 +217,22 @@ export function attenuate(parent, requested, now = new Date()) {
  */
 export function checkCapability(grant, action, now = new Date()) {
   if (!grant) {
-    return { allowed: false, capability: null, reason: "No capability passport was presented.", missing: true, expired: false };
+    return {
+      allowed: false,
+      capability: null,
+      reason: "No capability passport was presented.",
+      missing: true,
+      expired: false,
+    };
   }
   if (grant.revokedAt) {
-    return { allowed: false, capability: null, reason: "This passport has been revoked.", missing: false, expired: false };
+    return {
+      allowed: false,
+      capability: null,
+      reason: "This passport has been revoked.",
+      missing: false,
+      expired: false,
+    };
   }
   const expiry = new Date(grant.expiresAt).getTime();
   if (!Number.isFinite(expiry) || expiry < now.getTime()) {
@@ -238,7 +256,14 @@ export function checkCapability(grant, action, now = new Date()) {
   const failures = [];
   for (const capability of candidates) {
     const problem = capabilityFailure(capability, action);
-    if (!problem) return { allowed: true, capability, reason: "Inside the signed capability scope.", missing: false, expired: false };
+    if (!problem)
+      return {
+        allowed: true,
+        capability,
+        reason: "Inside the signed capability scope.",
+        missing: false,
+        expired: false,
+      };
     failures.push(problem);
   }
   return {
@@ -319,7 +344,11 @@ export async function generateOwnerKey() {
   const pair = await globalThis.crypto.subtle.generateKey(CURVE, true, ["sign", "verify"]);
   const publicKeyJwk = await globalThis.crypto.subtle.exportKey("jwk", pair.publicKey);
   const privateKeyJwk = await globalThis.crypto.subtle.exportKey("jwk", pair.privateKey);
-  const keyId = (await sha256Hex(canonicalize({ crv: publicKeyJwk.crv, kty: publicKeyJwk.kty, x: publicKeyJwk.x, y: publicKeyJwk.y }))).slice(0, 16);
+  const keyId = (
+    await sha256Hex(
+      canonicalize({ crv: publicKeyJwk.crv, kty: publicKeyJwk.kty, x: publicKeyJwk.x, y: publicKeyJwk.y }),
+    )
+  ).slice(0, 16);
   return { publicKeyJwk, privateKeyJwk, keyId };
 }
 
@@ -351,12 +380,16 @@ export async function verifyPassport(passport, options = {}) {
   }
   if (passport.alg !== ALG) return { valid: false, reason: "Unsupported signature algorithm.", grant: null };
 
-  const computedKeyId = (await sha256Hex(canonicalize({
-    crv: passport.publicKey?.crv,
-    kty: passport.publicKey?.kty,
-    x: passport.publicKey?.x,
-    y: passport.publicKey?.y,
-  }))).slice(0, 16);
+  const computedKeyId = (
+    await sha256Hex(
+      canonicalize({
+        crv: passport.publicKey?.crv,
+        kty: passport.publicKey?.kty,
+        x: passport.publicKey?.x,
+        y: passport.publicKey?.y,
+      }),
+    )
+  ).slice(0, 16);
 
   if (computedKeyId !== passport.keyId) {
     return { valid: false, reason: "Passport key id does not match its public key.", grant: null };

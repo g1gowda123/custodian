@@ -13,6 +13,14 @@ import { viewHead, card, decisionBadge, agentGlyph, emptyState } from "./widgets
 
 let selectedRunId = null;
 
+/**
+ * Render the reference-monitor console: the plan library, the selected run's
+ * step-by-step decisions and the one-time gate for a paused step.
+ *
+ * @param {object} state hydrated store state
+ * @param {object} ctx store, navigation and toast callbacks
+ * @returns {HTMLElement}
+ */
 export function renderRuntime(state, ctx) {
   const runs = state.runs ?? [];
   const selected = runs.find((run) => run.id === selectedRunId) ?? runs[0] ?? null;
@@ -27,7 +35,15 @@ export function renderRuntime(state, ctx) {
       lead: "These are real executions, not an animation. Each step joins input labels, checks a signed passport, runs the compiled policy, scores the text, and stops when untrusted content tries to cause a consequential write.",
       actions: h(
         "button",
-        { class: "btn btn-small", type: "button", onClick: () => ctx.store.clearRuns().then(() => { selectedRunId = null; ctx.toast("Run history cleared."); }) },
+        {
+          class: "btn btn-small",
+          type: "button",
+          onClick: () =>
+            ctx.store.clearRuns().then(() => {
+              selectedRunId = null;
+              ctx.toast("Run history cleared.");
+            }),
+        },
         "Clear history",
       ),
     }),
@@ -119,6 +135,7 @@ export function renderRuntime(state, ctx) {
   );
 }
 
+/** The selected run: summary, timeline and the pause/complete/block note. */
 function runDetail(run, ctx) {
   const summary = summariseRun(run);
   const paused = run.status === "paused" && run.gate;
@@ -133,7 +150,11 @@ function runDetail(run, ctx) {
         "div",
         { class: "row" },
         h("span", { class: `badge ${statusBadgeClass(run.status)}` }, run.status),
-        h("span", { class: "badge badge-neutral" }, `${summary.allow} allow · ${summary.review} review · ${summary.block} block`),
+        h(
+          "span",
+          { class: "badge badge-neutral" },
+          `${summary.allow} allow · ${summary.review} review · ${summary.block} block`,
+        ),
       ),
     },
 
@@ -146,13 +167,22 @@ function runDetail(run, ctx) {
     paused
       ? gatePanel(run, ctx)
       : completed
-        ? h("p", { class: "run-note is-ok" }, "All steps stayed inside the passport and the policy. No human interruption was needed.")
+        ? h(
+            "p",
+            { class: "run-note is-ok" },
+            "All steps stayed inside the passport and the policy. No human interruption was needed.",
+          )
         : blocked
-          ? h("p", { class: "run-note is-blocked" }, "The run stopped at an inalienable decision. There is no approve button for this one.")
+          ? h(
+              "p",
+              { class: "run-note is-blocked" },
+              "The run stopped at an inalienable decision. There is no approve button for this one.",
+            )
           : null,
   );
 }
 
+/** One step: labels, passport check, risk score and the factors behind it. */
 function stepRow(step, index) {
   const declassified = step.declassified === true;
   const label = step.inputLabel ?? { trust: "unknown", tags: [] };
@@ -169,18 +199,31 @@ function stepRow(step, index) {
         { class: "run-head" },
         h("span", { class: "run-icon", "aria-hidden": "true" }, step.icon),
         h("div", { class: "run-name" }, h("strong", {}, step.title), h("span", { class: "run-tool" }, step.toolLabel)),
-        h("div", { class: "row" }, h("span", { class: "mono tiny" }, `risk ${step.score}`), decisionBadge(step.decision)),
+        h(
+          "div",
+          { class: "row" },
+          h("span", { class: "mono tiny" }, `risk ${step.score}`),
+          decisionBadge(step.decision),
+        ),
       ),
       h(
         "div",
         { class: "run-labels" },
-        h("span", { class: `badge ${label.trust === "untrusted" ? "badge-taint" : "badge-neutral"}` }, `input: ${label.trust}`),
+        h(
+          "span",
+          { class: `badge ${label.trust === "untrusted" ? "badge-taint" : "badge-neutral"}` },
+          `input: ${label.trust}`,
+        ),
         label.tags?.length ? h("span", { class: "tiny muted" }, label.tags.join(", ")) : null,
         declassified
           ? h("span", { class: "badge badge-allow" }, `one-time release · original ${original.trust}`)
           : null,
         step.capability
-          ? h("span", { class: `badge ${step.capability.allowed ? "badge-allow" : "badge-review"}` }, step.capability.allowed ? "passport ok" : "passport limited")
+          ? h(
+              "span",
+              { class: `badge ${step.capability.allowed ? "badge-allow" : "badge-review"}` },
+              step.capability.allowed ? "passport ok" : "passport limited",
+            )
           : null,
       ),
       step.factors?.length
@@ -204,6 +247,7 @@ function stepRow(step, index) {
   );
 }
 
+/** The human gate for a paused run. Approval releases exactly this step. */
 function gatePanel(run, ctx) {
   const gate = run.gate;
   const act = async (decision) => {
@@ -213,7 +257,11 @@ function gatePanel(run, ctx) {
       return;
     }
     ctx.refresh();
-    ctx.toast(decision === "approve" ? "Released exactly this step. The original taint still applies downstream." : "Run denied. Nothing moved.");
+    ctx.toast(
+      decision === "approve"
+        ? "Released exactly this step. The original taint still applies downstream."
+        : "Run denied. Nothing moved.",
+    );
   };
 
   return h(
@@ -236,14 +284,23 @@ function gatePanel(run, ctx) {
           "li",
           { class: `reason sev-${factor.decision === "review" ? "high" : "critical"}` },
           h("span", { class: "reason-dot", "aria-hidden": "true" }),
-          h("div", {}, h("div", { class: "reason-label" }, factor.kind), h("div", { class: "reason-detail" }, factor.reason)),
+          h(
+            "div",
+            {},
+            h("div", { class: "reason-label" }, factor.kind),
+            h("div", { class: "reason-detail" }, factor.reason),
+          ),
         ),
       ),
     ),
     h(
       "div",
       { class: "approval-actions" },
-      h("button", { class: "btn btn-approve", type: "button", onClick: () => act("approve") }, "Approve this step once"),
+      h(
+        "button",
+        { class: "btn btn-approve", type: "button", onClick: () => act("approve") },
+        "Approve this step once",
+      ),
       h("button", { class: "btn btn-deny", type: "button", onClick: () => act("deny") }, "Deny"),
     ),
     h(
@@ -254,12 +311,15 @@ function gatePanel(run, ctx) {
   );
 }
 
+/** Badge tone for a run status. */
 function statusBadgeClass(status) {
-  return {
-    completed: "badge-allow",
-    paused: "badge-review",
-    blocked: "badge-block",
-    denied: "badge-block",
-    error: "badge-block",
-  }[status] ?? "badge-neutral";
+  return (
+    {
+      completed: "badge-allow",
+      paused: "badge-review",
+      blocked: "badge-block",
+      denied: "badge-block",
+      error: "badge-block",
+    }[status] ?? "badge-neutral"
+  );
 }

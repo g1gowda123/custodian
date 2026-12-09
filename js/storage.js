@@ -30,6 +30,7 @@ export function saveState(state) {
   }
 }
 
+/** Remove the persisted snapshot from localStorage (used by "Reset demo"). */
 export function clearState() {
   try {
     window.localStorage.removeItem(KEY);

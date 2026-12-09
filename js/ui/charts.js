@@ -120,7 +120,10 @@ export function transformTable(configs) {
             h(
               "span",
               { class: "heat-track", "aria-hidden": "true" },
-              h("span", { class: `heat-fill ${value === 100 ? "is-full" : value >= 70 ? "is-good" : "is-weak"}`, style: { width: `${value}%` } }),
+              h("span", {
+                class: `heat-fill ${value === 100 ? "is-full" : value >= 70 ? "is-good" : "is-weak"}`,
+                style: { width: `${value}%` },
+              }),
             ),
           ),
         );

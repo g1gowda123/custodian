@@ -98,7 +98,7 @@ Verified at 1440×900, 390×844 and the mobile drawer.
 | Goal | Location |
 |---|---|
 | Palette and spacing tokens | `:root` in `styles.css` |
-| Component overrides | the “Material Design 3 layer” section at the end of `styles.css` |
+| Component overrides | the component and view rules in `styles.css` (the file is organised tokens → shell → components → views → print) |
 | Icons | inline SVG in `index.html` (navigation) and glyphs in `js/ui/widgets.js` |
 | Charts | `js/ui/charts.js` |
 | Rail and drawer behaviour | `.sidebar` / `.nav-item` rules and `js/app.js` |

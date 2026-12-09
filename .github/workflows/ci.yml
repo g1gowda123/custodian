@@ -26,6 +26,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Format check
+        run: npm run format
+
       - name: Syntax check
         run: |
           for file in $(find js bin -name '*.js' -o -name '*.mjs'); do

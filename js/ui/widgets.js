@@ -121,11 +121,18 @@ export function agentChip(agent, channel) {
 
 /** Evidence chips for detected text signals. */
 export function signalChips(text) {
-  if (!text || text.signals.length === 0) return h("span", { class: "muted tiny" }, "No manipulation signals detected.");
+  if (!text || text.signals.length === 0)
+    return h("span", { class: "muted tiny" }, "No manipulation signals detected.");
   return h(
     "div",
     { class: "signal-chips" },
-    ...text.signals.map((signal) => h("span", { class: `badge ${signal.severity === "critical" ? "badge-block" : "badge-review"}`, title: signal.evidence }, `${signal.label} +${signal.weight}`)),
+    ...text.signals.map((signal) =>
+      h(
+        "span",
+        { class: `badge ${signal.severity === "critical" ? "badge-block" : "badge-review"}`, title: signal.evidence },
+        `${signal.label} +${signal.weight}`,
+      ),
+    ),
   );
 }
 
@@ -143,7 +150,10 @@ export function metaRows(action) {
         : "—",
     ],
     ["Amount", Number.isFinite(action.amount) ? money(action.amount, action.currency) : "—"],
-    ["Data", Array.isArray(action.dataCategories) && action.dataCategories.length ? action.dataCategories.join(", ") : "—"],
+    [
+      "Data",
+      Array.isArray(action.dataCategories) && action.dataCategories.length ? action.dataCategories.join(", ") : "—",
+    ],
   ];
 
   return h(

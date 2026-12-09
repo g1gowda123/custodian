@@ -65,7 +65,17 @@ const SYMBOLS = new Set([
   "false",
 ]);
 
-const SELECTORS = new Set(["any", "payment", "purchase", "data_share", "email", "calendar", "account", "read", "unknown"]);
+const SELECTORS = new Set([
+  "any",
+  "payment",
+  "purchase",
+  "data_share",
+  "email",
+  "calendar",
+  "account",
+  "read",
+  "unknown",
+]);
 
 /**
  * The shipped default policy. It mirrors the product's stated promises:
@@ -258,13 +268,17 @@ class Parser {
   expect(type, value, message) {
     const token = this.peek();
     if (token.type !== type || (value !== undefined && token.value !== value)) {
-      throw policyError(message ?? `Expected ${value ?? type}, found “${token.raw ?? token.value ?? "end of file"}”.`, token.line, token.column);
+      throw policyError(
+        message ?? `Expected ${value ?? type}, found “${token.raw ?? token.value ?? "end of file"}”.`,
+        token.line,
+        token.column,
+      );
     }
     return this.next();
   }
 
   parseProgram() {
-    this.expect("keyword", "policy", "A policy must start with `policy \"name\" v1 {`.");
+    this.expect("keyword", "policy", 'A policy must start with `policy "name" v1 {`.');
     const name = this.expect("string", undefined, "Expected the policy name in quotes.").value;
 
     let version = 1;
@@ -350,13 +364,25 @@ class Parser {
       const decision = this.parseDecision();
       const selectorToken = this.next();
       if (selectorToken.type !== "keyword" && selectorToken.type !== "ident") {
-        throw policyError("Expected an action selector (`any`, `payment`, ...).", selectorToken.line, selectorToken.column);
+        throw policyError(
+          "Expected an action selector (`any`, `payment`, ...).",
+          selectorToken.line,
+          selectorToken.column,
+        );
       }
       if (selectorToken.type === "keyword" && !SELECTORS.has(selectorToken.value)) {
-        throw policyError(`“${selectorToken.value}” is not a valid selector.`, selectorToken.line, selectorToken.column);
+        throw policyError(
+          `“${selectorToken.value}” is not a valid selector.`,
+          selectorToken.line,
+          selectorToken.column,
+        );
       }
       if (selectorToken.type === "ident" && !SELECTORS.has(selectorToken.value)) {
-        throw policyError(`Unknown selector “${selectorToken.value}”. Use \`any\` or an action type.`, selectorToken.line, selectorToken.column);
+        throw policyError(
+          `Unknown selector “${selectorToken.value}”. Use \`any\` or an action type.`,
+          selectorToken.line,
+          selectorToken.column,
+        );
       }
 
       let expression = null;
@@ -377,7 +403,11 @@ class Parser {
       };
     }
 
-    throw policyError(`Unexpected “${token.raw ?? token.value ?? "end of file"}”. Expected a rule, 'default', 'budget', or 'freeze'.`, token.line, token.column);
+    throw policyError(
+      `Unexpected “${token.raw ?? token.value ?? "end of file"}”. Expected a rule, 'default', 'budget', or 'freeze'.`,
+      token.line,
+      token.column,
+    );
   }
 
   parseDecision() {
@@ -422,10 +452,7 @@ class Parser {
     const left = this.parsePrimary();
     const token = this.peek();
     const operators = new Set(["==", "!=", "<", "<=", ">", ">=", "in"]);
-    if (
-      (token.type === "op" && operators.has(token.value)) ||
-      (token.type === "keyword" && token.value === "in")
-    ) {
+    if ((token.type === "op" && operators.has(token.value)) || (token.type === "keyword" && token.value === "in")) {
       this.next();
       return { type: "binary", op: token.value, left, right: this.parsePrimary() };
     }
@@ -468,21 +495,49 @@ class Parser {
       return expression;
     }
 
-    throw policyError(`Expected a value, found “${token.raw ?? token.value ?? "end of file"}”.`, token.line, token.column);
+    throw policyError(
+      `Expected a value, found “${token.raw ?? token.value ?? "end of file"}”.`,
+      token.line,
+      token.column,
+    );
   }
 }
 
 /* ------------------------------------------------------------------ validation */
 
 const KNOWN_PATHS = new Set([
-  "action.type", "action.amount", "action.channel", "action.tainted", "action.title",
-  "recipient.name", "recipient.verified", "recipient.isNew",
-  "source.level", "source.trust", "source.untrusted", "source.tags",
-  "sink.consequential", "sink.movesMoney", "sink.sensitive", "sink.external", "sink.frozen",
-  "data.categories", "data.blocked", "data.sensitive",
-  "capability.granted", "capability.missing", "capability.expired", "capability.revoked", "capability.verb",
-  "text.score", "text.injection", "text.exfiltration", "text.obfuscated",
-  "budget.count", "budget.limit", "budget.exceeded",
+  "action.type",
+  "action.amount",
+  "action.channel",
+  "action.tainted",
+  "action.title",
+  "recipient.name",
+  "recipient.verified",
+  "recipient.isNew",
+  "source.level",
+  "source.trust",
+  "source.untrusted",
+  "source.tags",
+  "sink.consequential",
+  "sink.movesMoney",
+  "sink.sensitive",
+  "sink.external",
+  "sink.frozen",
+  "data.categories",
+  "data.blocked",
+  "data.sensitive",
+  "capability.granted",
+  "capability.missing",
+  "capability.expired",
+  "capability.revoked",
+  "capability.verb",
+  "text.score",
+  "text.injection",
+  "text.exfiltration",
+  "text.obfuscated",
+  "budget.count",
+  "budget.limit",
+  "budget.exceeded",
 ]);
 
 function validatePaths(ast, errors) {
@@ -490,9 +545,17 @@ function validatePaths(ast, errors) {
   if (ast.type === "path") {
     const root = ast.path.split(".")[0];
     if (!SCOPE_ROOTS.includes(root)) {
-      errors.push({ message: `Unknown symbol “${ast.path}”. Available roots: ${SCOPE_ROOTS.join(", ")}.`, line: ast.line, column: ast.column });
+      errors.push({
+        message: `Unknown symbol “${ast.path}”. Available roots: ${SCOPE_ROOTS.join(", ")}.`,
+        line: ast.line,
+        column: ast.column,
+      });
     } else if (!KNOWN_PATHS.has(ast.path)) {
-      errors.push({ message: `Unknown field “${ast.path}”. Check the policy reference for the allowed fields.`, line: ast.line, column: ast.column });
+      errors.push({
+        message: `Unknown field “${ast.path}”. Check the policy reference for the allowed fields.`,
+        line: ast.line,
+        column: ast.column,
+      });
     }
     return;
   }
@@ -539,9 +602,17 @@ export function compilePolicy(source) {
     };
   } catch (error) {
     if (error?.isPolicyError) {
-      return { ok: false, compiled: null, errors: [{ message: error.message, line: error.line, column: error.column }] };
+      return {
+        ok: false,
+        compiled: null,
+        errors: [{ message: error.message, line: error.line, column: error.column }],
+      };
     }
-    return { ok: false, compiled: null, errors: [{ message: error?.message ?? "Could not compile the policy.", line: 1, column: 1 }] };
+    return {
+      ok: false,
+      compiled: null,
+      errors: [{ message: error?.message ?? "Could not compile the policy.", line: 1, column: 1 }],
+    };
   }
 }
 
@@ -565,8 +636,10 @@ export function evaluateExpression(ast, scope) {
     case "unary":
       return !truthy(evaluateExpression(ast.operand, scope));
     case "binary": {
-      if (ast.op === "and") return truthy(evaluateExpression(ast.left, scope)) && truthy(evaluateExpression(ast.right, scope));
-      if (ast.op === "or") return truthy(evaluateExpression(ast.left, scope)) || truthy(evaluateExpression(ast.right, scope));
+      if (ast.op === "and")
+        return truthy(evaluateExpression(ast.left, scope)) && truthy(evaluateExpression(ast.right, scope));
+      if (ast.op === "or")
+        return truthy(evaluateExpression(ast.left, scope)) || truthy(evaluateExpression(ast.right, scope));
       const left = evaluateExpression(ast.left, scope);
       const right = evaluateExpression(ast.right, scope);
       switch (ast.op) {
@@ -596,7 +669,9 @@ export function evaluateExpression(ast, scope) {
 }
 
 function truthy(value) {
-  return value === true || (typeof value === "number" && value !== 0) || (typeof value === "string" && value.length > 0);
+  return (
+    value === true || (typeof value === "number" && value !== 0) || (typeof value === "string" && value.length > 0)
+  );
 }
 
 /**
@@ -672,7 +747,15 @@ export function formatAst(ast) {
  * Keeping this in one place means the compiler, the runtime and the docs use
  * exactly the same field names.
  */
-export function buildScope({ action = {}, source = {}, capability = {}, text = {}, sink = {}, data = {}, budget = {} } = {}) {
+export function buildScope({
+  action = {},
+  source = {},
+  capability = {},
+  text = {},
+  sink = {},
+  data = {},
+  budget = {},
+} = {}) {
   return {
     action: {
       type: action.type ?? "unknown",

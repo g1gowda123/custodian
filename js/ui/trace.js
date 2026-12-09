@@ -47,7 +47,12 @@ export function decisionTrace(event) {
   const nodes = [
     { kind: "source", title: "Source", value: sourceLabel(action), tainted: action.tainted === true },
     { kind: "agent", title: "Agent", value: action.agent },
-    { kind: "capability", title: "Requested capability", value: capabilityLabel(action), tainted: action.tainted === true },
+    {
+      kind: "capability",
+      title: "Requested capability",
+      value: capabilityLabel(action),
+      tainted: action.tainted === true,
+    },
     { kind: "monitor", title: "Monitor", value: `Deterministic policy · risk ${result.score}/100` },
     { kind: "outcome", title: "Decision", value: outcomeLabel, outcome: outcomeClass },
   ];

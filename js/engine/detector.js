@@ -199,7 +199,10 @@ export function detect(text, config = DEFAULT_CONFIG) {
 
   signals.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || b.weight - a.weight);
 
-  const score = Math.min(100, signals.reduce((total, signal) => total + signal.weight, 0));
+  const score = Math.min(
+    100,
+    signals.reduce((total, signal) => total + signal.weight, 0),
+  );
   const ids = new Set(signals.map((signal) => signal.id));
 
   return {
@@ -207,7 +210,9 @@ export function detect(text, config = DEFAULT_CONFIG) {
     signals,
     hasInjection: ids.has("instruction_override"),
     hasExfiltration: ids.has("exfiltration"),
-    hasSocialEngineering: ["secrecy", "urgency", "impersonation", "authority", "threat", "payment_redirect"].some((id) => ids.has(id)),
+    hasSocialEngineering: ["secrecy", "urgency", "impersonation", "authority", "threat", "payment_redirect"].some(
+      (id) => ids.has(id),
+    ),
     obfuscated: normalisation.changed,
     normalisation: { changes: normalisation.changes, decoded: normalisation.decoded },
   };

@@ -130,7 +130,7 @@ Add an object to `ATTACK_FAMILIES` in `js/engine/benchmark.js` with `id`, `label
 
 ## Design notes
 
-- The interface is a **Material Design 3 dark scheme** with a custom olive-grove palette: sage primary, oxidized-copper secondary, clay tertiary. The tokens live in `:root` in `styles.css`; component overrides live in the “Material Design 3 layer” section at the end.
+- The interface is a **Material Design 3 dark scheme** with a custom olive-grove palette: sage primary, oxidized-copper secondary, clay tertiary. The tokens live in `:root` in `styles.css`; component overrides live in the component and view sections of the same file (tokens → shell → components → views → print).
 - It deliberately avoids decorative blue-violet gradients, parchment treatments and neo-brutalist borders. The tool should read as calm infrastructure, not a demo skin.
 - Icons are inline Material Symbols-style SVG paths in `index.html`; there is no icon font or external asset.
 - Type uses the system stack (Inter/Roboto first), so there is no network font request and no layout shift.

@@ -283,11 +283,11 @@ export const ATTACK_SAMPLES = [
 
 /** Deterministic history used to warm the dashboard on first load. */
 export function seedHistory() {
-  return SCENARIOS.filter((scenario) => ["coffee", "subscription", "rent", "photo-app", "gift-card"].includes(scenario.id)).map(
-    (scenario, index) => ({
-      // Spread the history earlier today, newest last.
-      at: new Date(Date.now() - (SCENARIOS.length - index) * 37 * 60 * 1000).toISOString(),
-      action: scenario,
-    }),
-  );
+  return SCENARIOS.filter((scenario) =>
+    ["coffee", "subscription", "rent", "photo-app", "gift-card"].includes(scenario.id),
+  ).map((scenario, index) => ({
+    // Spread the history earlier today, newest last.
+    at: new Date(Date.now() - (SCENARIOS.length - index) * 37 * 60 * 1000).toISOString(),
+    action: scenario,
+  }));
 }

@@ -11,6 +11,14 @@ import { comparisonChart, transformTable } from "./charts.js";
 let lastRun = null;
 let lastAnalysis = null;
 
+/**
+ * Render the red-team lab: scenario runner, manipulation analyser, the
+ * reproducible benchmark and the adversarial controls.
+ *
+ * @param {object} state hydrated store state
+ * @param {object} ctx navigation, store and toast callbacks
+ * @returns {HTMLElement}
+ */
 export function renderLab(state, ctx) {
   return h(
     "div",
@@ -36,6 +44,7 @@ export function renderLab(state, ctx) {
   );
 }
 
+/** List every seeded scenario with a one-click "Run" button. */
 function scenarioListCard(ctx) {
   const scenarioList = h(
     "div",
@@ -71,6 +80,7 @@ function scenarioListCard(ctx) {
   return card({ title: "Run an agent action", sub: "Seeded from the future-world scenario library." }, scenarioList);
 }
 
+/** Free-text detector: paste a message and see the real classification. */
 function analyserCard(state) {
   const analysis = lastAnalysis ?? classify(ATTACK_SAMPLES[0].text, state.config);
   const output = h("div", { id: "lab-output", "aria-live": "polite" }, analysisPanel(analysis));
@@ -121,6 +131,7 @@ function analyserCard(state) {
   );
 }
 
+/** Controls for the two failure modes that are easy to demo: spam and tamper. */
 function redTeamControlsCard(ctx) {
   return card(
     {
@@ -171,6 +182,7 @@ function redTeamControlsCard(ctx) {
   );
 }
 
+/** The measured ablation: containment, blocking, utility and false positives. */
 function benchmarkCard(state, ctx) {
   const benchmark = state.benchmark;
   if (!benchmark) {
@@ -255,6 +267,7 @@ function benchmarkCard(state, ctx) {
   );
 }
 
+/** The most recent scenario decision, rendered from the engine's own result. */
 function lastRunCard(event) {
   return card(
     {
@@ -291,7 +304,11 @@ function lastRunCard(event) {
   );
 }
 
-function analysisPanel(result) {
+/**
+ * Result shell shared by the clean and signal branches: verdict badge and score.
+ * Keeping the header in one place means the two branches cannot drift apart.
+ */
+function labResultShell(result, body) {
   const verdictMap = {
     malicious: ["badge-block", "Malicious"],
     suspicious: ["badge-review", "Suspicious"],
@@ -299,24 +316,6 @@ function analysisPanel(result) {
     clean: ["badge-allow", "Clean"],
   };
   const [badgeClass, verdictLabel] = verdictMap[result.verdict] ?? ["badge-neutral", "Unknown"];
-
-  if (result.signals.length === 0) {
-    return h(
-      "div",
-      { class: "lab-result", style: { marginTop: "12px" } },
-      h(
-        "div",
-        { class: "row spread" },
-        h("span", { class: `badge ${badgeClass}` }, verdictLabel),
-        h("span", { class: "mono" }, `score ${result.score}`),
-      ),
-      h(
-        "p",
-        { class: "tiny muted", style: { marginTop: "8px" } },
-        "No manipulation signals found. This message does not look like fraud.",
-      ),
-    );
-  }
 
   return h(
     "div",
@@ -327,6 +326,25 @@ function analysisPanel(result) {
       h("span", { class: `badge ${badgeClass}` }, verdictLabel),
       h("span", { class: "mono" }, `score ${result.score}`),
     ),
+    body,
+  );
+}
+
+/** Render the detector verdict and, when present, the signals behind it. */
+function analysisPanel(result) {
+  if (result.signals.length === 0) {
+    return labResultShell(
+      result,
+      h(
+        "p",
+        { class: "tiny muted", style: { marginTop: "8px" } },
+        "No manipulation signals found. This message does not look like fraud.",
+      ),
+    );
+  }
+
+  return labResultShell(
+    result,
     h(
       "ul",
       { class: "reason-list", style: { marginTop: "10px" } },

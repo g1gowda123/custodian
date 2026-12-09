@@ -99,7 +99,11 @@ function render() {
         { class: "card" },
         h("h1", { class: "view-title" }, "Something went wrong"),
         h("p", { class: "view-lead" }, "The view could not be rendered. Your data is still stored locally."),
-        h("pre", { class: "mono", style: { whiteSpace: "pre-wrap" } }, String(error && error.message ? error.message : error)),
+        h(
+          "pre",
+          { class: "mono", style: { whiteSpace: "pre-wrap" } },
+          String(error && error.message ? error.message : error),
+        ),
         h("button", { class: "btn", type: "button", onClick: () => store.reset() }, "Reset demo"),
       ),
     );

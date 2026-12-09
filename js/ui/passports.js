@@ -10,6 +10,14 @@ import { h, formatTime } from "../dom.js";
 import { describeCapability } from "../engine/capabilities.js";
 import { viewHead, card, agentGlyph, emptyState } from "./widgets.js";
 
+/**
+ * Render the passport view: the owner key, one card per agent, and the
+ * attenuation playground.
+ *
+ * @param {object} state hydrated store state
+ * @param {object} ctx store and toast callbacks
+ * @returns {HTMLElement}
+ */
 export function renderPassports(state, ctx) {
   const agents = Object.keys(state.passports);
   const owner = state.owner;
@@ -33,7 +41,12 @@ export function renderPassports(state, ctx) {
           { class: "meta-list" },
           h("div", { class: "meta-row" }, h("dt", {}, "Key id"), h("dd", { class: "mono" }, owner.keyId)),
           h("div", { class: "meta-row" }, h("dt", {}, "Algorithm"), h("dd", {}, "ECDSA P-256 · SHA-256")),
-          h("div", { class: "meta-row" }, h("dt", {}, "Public key"), h("dd", { class: "mono tiny break" }, `${owner.publicKeyJwk.x?.slice(0, 28) ?? "—"}…`)),
+          h(
+            "div",
+            { class: "meta-row" },
+            h("dt", {}, "Public key"),
+            h("dd", { class: "mono tiny break" }, `${owner.publicKeyJwk.x?.slice(0, 28) ?? "—"}…`),
+          ),
           h("div", { class: "meta-row" }, h("dt", {}, "Passports issued"), h("dd", {}, String(agents.length))),
         )
       : emptyState("No key yet", "The demo creates one on first load."),
@@ -63,7 +76,10 @@ export function renderPassports(state, ctx) {
     ),
 
     card(
-      { title: "Attenuation: authority can only get narrower", sub: "Try to derive a sub-passport from Atlas. One request is legal; one is not." },
+      {
+        title: "Attenuation: authority can only get narrower",
+        sub: "Try to derive a sub-passport from Atlas. One request is legal; one is not.",
+      },
       h(
         "div",
         { class: "row", style: { flexWrap: "wrap" } },
@@ -98,7 +114,11 @@ export function renderPassports(state, ctx) {
           "Try to widen it to $5,000",
         ),
       ),
-      h("div", { id: "attenuation-out", class: "tiny", style: { marginTop: "12px" }, "aria-live": "polite" }, "Choose one. The engine's verdict appears here."),
+      h(
+        "div",
+        { id: "attenuation-out", class: "tiny", style: { marginTop: "12px" }, "aria-live": "polite" },
+        "Choose one. The engine's verdict appears here.",
+      ),
       h(
         "p",
         { class: "tiny muted", style: { marginTop: "10px" } },
@@ -108,6 +128,7 @@ export function renderPassports(state, ctx) {
   );
 }
 
+/** One agent's signed grant: scope, expiry, parent and verification state. */
 function passportCard(agent, passport, check) {
   const payload = passport?.payload ?? {};
   const valid = check?.valid === true;
@@ -130,7 +151,12 @@ function passportCard(agent, passport, check) {
           "li",
           {},
           h("span", { class: "scope-verb" }, capability.verb.replace(/_/g, " ")),
-          h("span", { class: "scope-detail" }, describeCapability(capability).replace(capability.verb.replace(/_/g, " "), "").replace(/^ · /, "") || "no extra limits"),
+          h(
+            "span",
+            { class: "scope-detail" },
+            describeCapability(capability).replace(capability.verb.replace(/_/g, " "), "").replace(/^ · /, "") ||
+              "no extra limits",
+          ),
         ),
       ),
     ),
@@ -139,13 +165,26 @@ function passportCard(agent, passport, check) {
       { class: "meta-list", style: { marginTop: "12px" } },
       h("div", { class: "meta-row" }, h("dt", {}, "Expires"), h("dd", {}, formatTime(payload.expiresAt))),
       h("div", { class: "meta-row" }, h("dt", {}, "Delegable"), h("dd", {}, payload.delegable ? "yes" : "no")),
-      h("div", { class: "meta-row" }, h("dt", {}, "Parent"), h("dd", { class: "mono" }, payload.parentId ?? "owner root")),
-      h("div", { class: "meta-row" }, h("dt", {}, "Signature"), h("dd", { class: "mono tiny break" }, `${passport?.signature?.slice(0, 22) ?? "—"}…`)),
+      h(
+        "div",
+        { class: "meta-row" },
+        h("dt", {}, "Parent"),
+        h("dd", { class: "mono" }, payload.parentId ?? "owner root"),
+      ),
+      h(
+        "div",
+        { class: "meta-row" },
+        h("dt", {}, "Signature"),
+        h("dd", { class: "mono tiny break" }, `${passport?.signature?.slice(0, 22) ?? "—"}…`),
+      ),
     ),
-    check && !check.valid ? h("p", { class: "tiny", style: { color: "var(--red)", marginTop: "8px" } }, check.reason) : null,
+    check && !check.valid
+      ? h("p", { class: "tiny", style: { color: "var(--red)", marginTop: "8px" } }, check.reason)
+      : null,
   );
 }
 
+/** Render the engine's attenuation verdict into the inline result region. */
 function showAttenuation(id, result, expectSuccess) {
   const node = document.getElementById(id);
   if (!node) return;
@@ -163,12 +202,7 @@ function showAttenuation(id, result, expectSuccess) {
     );
   } else {
     node.appendChild(
-      h(
-        "div",
-        { class: "attenuation-result is-rejected" },
-        h("strong", {}, "Rejected. "),
-        result.violations.join(" "),
-      ),
+      h("div", { class: "attenuation-result is-rejected" }, h("strong", {}, "Rejected. "), result.violations.join(" ")),
     );
   }
 }

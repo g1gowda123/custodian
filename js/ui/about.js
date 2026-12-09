@@ -5,6 +5,7 @@
 import { h } from "../dom.js";
 import { viewHead, card } from "./widgets.js";
 
+/** Citation list: the 2026 research the design decisions are grounded in. */
 const RESEARCH_PAPERS = [
   [
     "Flowsh: An Information Flow-Controlled Shell for AI Agents",
@@ -53,6 +54,13 @@ const RESEARCH_PAPERS = [
   ],
 ];
 
+/**
+ * Render the problem-statement narrative: the case for Custodian, the
+ * measured evidence, the deliverable mapping and the research grounding.
+ *
+ * @param {object} state hydrated store state (its benchmark may be null)
+ * @returns {HTMLElement}
+ */
 export function renderAbout(state) {
   return h(
     "div",
@@ -71,6 +79,7 @@ export function renderAbout(state) {
   );
 }
 
+/** Problem, affected people and timing, in three compact columns. */
 function bigIdeasSection() {
   return h(
     "div",
@@ -109,6 +118,7 @@ function bigIdeasSection() {
   );
 }
 
+/** Why existing tools fall short, and the six layers that close the gap. */
 function comparisonSection() {
   return h(
     "div",
@@ -192,6 +202,7 @@ function comparisonSection() {
   );
 }
 
+/** Benchmark figures with a fallback when the store has not computed them. */
 function measuredSection(benchmark) {
   const shipped = benchmark?.configs?.find((config) => config.id === "custodian");
   const detector = benchmark?.configs?.find((config) => config.id === "detector");
@@ -226,6 +237,7 @@ function measuredSection(benchmark) {
   );
 }
 
+/** One row for every deliverable the challenge asks entrants to demonstrate. */
 function problemMappingSection() {
   return card(
     { title: "How this maps to the problem statement", sub: "Every expected deliverable, made explicit." },
@@ -260,6 +272,7 @@ function problemMappingSection() {
   );
 }
 
+/** Research citations and the specific findings Custodian adopts. */
 function researchSection() {
   return card(
     {
@@ -279,6 +292,7 @@ function researchSection() {
   );
 }
 
+/** How it is built, and what everyday life looks like if agents ship with it. */
 function footerCardsSection() {
   return h(
     "div",
@@ -372,10 +386,12 @@ function footerCardsSection() {
   );
 }
 
+/** A label/description pair used in the evidence and mapping grids. */
 function criterion(title, body) {
   return h("div", { class: "criterion" }, h("strong", {}, title), h("span", {}, body));
 }
 
+/** A single research citation with authors and a safe external link. */
 function citation(title, authors, href) {
   return h(
     "li",

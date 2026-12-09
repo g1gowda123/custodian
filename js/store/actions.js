@@ -22,6 +22,7 @@ function toAction(scenario) {
   return action;
 }
 
+/** Translate an engine decision into the status stored on an event. */
 function decisionToStatus(decision) {
   if (decision === DECISION.ALLOW) return "allowed";
   if (decision === DECISION.BLOCK) return "blocked";
@@ -66,6 +67,7 @@ export async function seedEventsAndAudit(config) {
 
 /** Build queue, parameter, freeze, audit, and simulation actions for the store. */
 export function createActionHandlers({ getState, refreshBenchmark, persist, notify }) {
+  /** Sum of allowed or approved spend in the rolling 24-hour window. */
   function spendLast24h(now = new Date()) {
     return getState()
       .events.filter((event) => {
@@ -77,6 +79,7 @@ export function createActionHandlers({ getState, refreshBenchmark, persist, noti
       .reduce((sum, event) => sum + (Number(event.action.amount) || 0), 0);
   }
 
+  /** Evaluate the approval budget and freeze the agents when it is exhausted. */
   function checkBudget(now = new Date()) {
     const state = getState();
     const budget = approvalBudgetStatus(state.reviewTimes, now, state.config.policy);
@@ -87,6 +90,7 @@ export function createActionHandlers({ getState, refreshBenchmark, persist, noti
     return budget;
   }
 
+  /** Evaluate one action, store it, append it to the audit chain and notify. */
   async function submitAction(action, options = {}) {
     const state = getState();
     const now = options.now instanceof Date ? options.now : new Date();
@@ -113,6 +117,7 @@ export function createActionHandlers({ getState, refreshBenchmark, persist, noti
     return { event, budget, frozen: state.frozen };
   }
 
+  /** Apply the owner's one-time approve/deny decision to a pending event. */
   async function resolve(id, verdict) {
     const state = getState();
     const event = state.events.find((item) => item.id === id);
@@ -137,6 +142,10 @@ export function createActionHandlers({ getState, refreshBenchmark, persist, noti
     return { ok: true, status: event.status };
   }
 
+  /**
+   * Change one policy parameter and re-evaluate the pending queue under the
+   * new envelope. Resolved events are never rewritten.
+   */
   async function setConfigValue(path, value) {
     const state = getState();
     const working = cloneConfig(state.config);
@@ -170,6 +179,7 @@ export function createActionHandlers({ getState, refreshBenchmark, persist, noti
     return { changed };
   }
 
+  /** Engage or lift the global kill switch. */
   function setFreeze(value) {
     const state = getState();
     state.config.policy.killSwitch = Boolean(value);
@@ -178,10 +188,15 @@ export function createActionHandlers({ getState, refreshBenchmark, persist, noti
     notify();
   }
 
+  /** Recompute the audit chain and report the first broken entry, if any. */
   function verifyAudit() {
     return getState().audit.verify();
   }
 
+  /**
+   * Tamper with a copy of the chain so the owner can see verification fail
+   * without corrupting the real log.
+   */
   async function demoTamper() {
     const clone = AuditChain.fromJSON(getState().audit.toJSON());
     if (clone.length === 0) return { valid: true, checked: 0, brokenAt: null, index: null };
@@ -192,6 +207,7 @@ export function createActionHandlers({ getState, refreshBenchmark, persist, noti
     return { ...verdict, index: index + 1 };
   }
 
+  /** Queue a burst of new-recipient payments to demonstrate the budget freeze. */
   async function simulateApprovalSpam(count = 6) {
     const template = SCENARIOS.find((scenario) => scenario.id === "cleaner");
     const now = new Date();
