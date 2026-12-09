@@ -102,6 +102,10 @@ Add an object to `ATTACK_FAMILIES` in `js/engine/benchmark.js` with `id`, `label
 
 ## Submission checklist
 
+The full submission record, evaluator breakdown and code-quality audit are in
+[`SUBMISSION_AUDIT.md`](SUBMISSION_AUDIT.md). The checklist below is the
+pre-submission gate; it is kept for future reruns.
+
 - [ ] Public GitHub repo `g1gowda123/custodian` created and pushed.
 - [ ] GitHub Pages enabled and live URL verified in a clean browser profile.
 - [ ] `README.md` live-demo URL filled in.
