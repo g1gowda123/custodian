@@ -4,7 +4,7 @@
 
 Your agent gets a passport with limits. A bad email tries to move money. Custodian stops it, shows exactly why, and leaves a tamper-evident record. Everything runs locally, with no runtime dependencies and no build step.
 
-- **Live demo:** _add the deployed URL here before submitting_
+- **Live demo:** https://g1gowda123.github.io/custodian/
 - **Source:** https://github.com/g1gowda123/custodian
 - **Challenge:** PromptWars X Synarch — “The Future We Need”
 - **License:** MIT
