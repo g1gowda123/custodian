@@ -445,10 +445,6 @@ select {
   background: var(--md-on-primary);
 }
 
-.menu-btn {
-  display: none;
-}
-
 /* ------------------------------------------------------------------ layout */
 
 .view {
@@ -603,6 +599,10 @@ select {
   height: 22px;
   display: block;
   fill: currentColor;
+}
+
+.menu-btn {
+  display: none;
 }
 
 /* ------------------------------------------------------------------- cards */
