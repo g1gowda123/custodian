@@ -57,7 +57,9 @@ These cannot be released by approval:
 - disabling security, deleting the audit log, transferring all funds;
 - detected injection or exfiltration (`text.injection`, `text.exfiltration`).
 
-The UI never renders an approve button for a blocked run.
+The UI never renders an approve button for a blocked run, nor for a paused step
+that falls outside the agent's passport: approval declassifies taint, it does
+not widen authority.
 
 ## Security properties
 

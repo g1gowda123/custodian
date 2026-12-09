@@ -25,7 +25,11 @@ test("scenario decisions match their expected outcome", () => {
     // The late-night scenario deliberately runs at night; the rest run by day.
     const now = scenario.id === "late-night" ? NIGHT : DAYTIME;
     const result = evaluateAction(scenario, DEFAULT_CONFIG, { now });
-    assert.equal(result.decision, scenario.expected, `${scenario.id} expected ${scenario.expected} but got ${result.decision}`);
+    assert.equal(
+      result.decision,
+      scenario.expected,
+      `${scenario.id} expected ${scenario.expected} but got ${result.decision}`,
+    );
   }
 });
 

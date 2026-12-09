@@ -128,7 +128,9 @@ test("the decision rank orders block over review over allow", () => {
 });
 
 test("formatAst round-trips a readable rule", () => {
-  const compiled = compilePolicy(`policy "x" v1 { review payment where action.amount > 50 and source.level < 2; }`).compiled;
+  const compiled = compilePolicy(
+    `policy "x" v1 { review payment where action.amount > 50 and source.level < 2; }`,
+  ).compiled;
   const text = describeRule(compiled.rules[0]);
   assert.match(text, /^review payment where/);
   assert.match(formatAst(compiled.rules[0].expression), /action\.amount > 50/);

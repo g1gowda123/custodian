@@ -460,8 +460,14 @@ function collectStepDecision({
   return { decision, factors };
 }
 
-/** Construct the paused-gate object from the winning review factor. */
-function buildStepGate(step, decision, effectiveLabel, factors) {
+/**
+ * Construct the paused-gate object from the winning review factor.
+ *
+ * A gate is only approvable when the passport already authorises the action:
+ * an approval declassifies taint for one step, it never grants new authority.
+ * A missing capability therefore needs a new grant, not a rubber stamp.
+ */
+function buildStepGate(step, decision, effectiveLabel, factors, capability) {
   const reviewFactors = factors.filter((factor) => factor.decision === "review");
   const preferred = ["ifc", "risk", "passport", "policy"];
   const gateFactor =
@@ -472,7 +478,7 @@ function buildStepGate(step, decision, effectiveLabel, factors) {
     decision,
     inputLabel: effectiveLabel,
     factors,
-    approvable: true,
+    approvable: capability?.allowed === true,
     reason: gateFactor?.reason ?? "A human decision is required.",
   };
 }
@@ -606,7 +612,7 @@ export function runPlan(plan, options = {}) {
       break;
     }
     status = "paused";
-    gate = buildStepGate(step, decision, effectiveLabel, factors);
+    gate = buildStepGate(step, decision, effectiveLabel, factors, record.capability);
     break;
   }
 

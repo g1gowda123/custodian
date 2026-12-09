@@ -71,6 +71,7 @@ test("the invoice plan pauses at the payment and names the gate", async () => {
   const run = runPlan(getPlan("invoice"), options(await atlasPassport()));
   assert.equal(run.status, "paused");
   assert.equal(run.gate.stepId, "pay");
+  assert.equal(run.gate.approvable, true);
   assert.ok(run.gate.factors.some((factor) => factor.kind === "ifc"));
 });
 
@@ -84,6 +85,19 @@ test("approving the payment does not authorise the following export", async () =
   assert.equal(pay.originalLabel.trust, "untrusted");
   assert.equal(second.status, "paused");
   assert.equal(second.gate.stepId, "export");
+});
+
+test("a step outside the passport cannot be released by approval", async () => {
+  const optionsValue = options(await atlasPassport());
+  const paused = resumePlan(runPlan(getPlan("invoice"), optionsValue), "approve", optionsValue);
+  assert.equal(paused.gate.approvable, false);
+  assert.equal(paused.gate.factors.find((factor) => factor.kind === "passport").decision, "review");
+
+  const forced = resumePlan(paused, "approve", optionsValue);
+  const exported = forced.steps.find((step) => step.stepId === "export");
+  assert.equal(forced.status, "paused");
+  assert.equal(exported.decision, "review");
+  assert.equal(exported.capability.missing, true);
 });
 
 test("denying a paused run ends it as denied", async () => {
@@ -112,7 +126,10 @@ test("a plan cannot be resumed unless it is paused", async () => {
 test("run ids and step ids are stable in shape", async () => {
   const run = runPlan(getPlan("coffee"), options(await atlasPassport()));
   assert.match(run.id, /^coffee-\d+-\d+$/);
-  assert.deepEqual(run.steps.map((step) => step.stepId), ["hours", "pay"]);
+  assert.deepEqual(
+    run.steps.map((step) => step.stepId),
+    ["hours", "pay"],
+  );
 });
 
 test("an unknown plan id returns null", () => {

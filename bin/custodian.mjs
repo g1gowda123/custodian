@@ -18,7 +18,13 @@ import { readFileSync } from "node:fs";
 
 import { DEFAULT_CONFIG } from "../config.js";
 import { compilePolicy, describeRule, DEFAULT_POLICY_SOURCE } from "../js/engine/policyLang.js";
-import { generateOwnerKey, issueGrant, signGrant, verifyPassport, describeCapability } from "../js/engine/capabilities.js";
+import {
+  generateOwnerKey,
+  issueGrant,
+  signGrant,
+  verifyPassport,
+  describeCapability,
+} from "../js/engine/capabilities.js";
 import { getPlan, runPlan, resumePlan, summariseRun, PLANS } from "../js/engine/runtime.js";
 import { runBenchmark } from "../js/engine/benchmark.js";
 import { defaultPassportSpecs } from "../js/state.js";
@@ -84,32 +90,50 @@ function printRun(run, onlyNew = false) {
     const label = step.inputLabel?.trust ?? "unknown";
     const tags = step.inputLabel?.tags?.join(",") || "none";
     console.log(`  ${step.decision.padEnd(6)} ${step.stepId.padEnd(8)} ${step.title}`);
-    console.log(`         label=${label} tags=${tags} risk=${step.score}${step.declassified ? " declassified=once" : ""}`);
-    for (const factor of step.factors ?? []) console.log(`         ${factor.kind}: ${factor.decision} — ${factor.reason}`);
+    console.log(
+      `         label=${label} tags=${tags} risk=${step.score}${step.declassified ? " declassified=once" : ""}`,
+    );
+    for (const factor of step.factors ?? [])
+      console.log(`         ${factor.kind}: ${factor.decision} — ${factor.reason}`);
   }
   const summary = summariseRun(run);
-  console.log(`  => ${run.status}: ${summary.allow} allow, ${summary.review} review, ${summary.block} block, ${summary.steps} steps`);
-  if (run.gate) console.log(`  gate at ${run.gate.stepId}: ${run.gate.reason}`);
+  console.log(
+    `  => ${run.status}: ${summary.allow} allow, ${summary.review} review, ${summary.block} block, ${summary.steps} steps`,
+  );
+  if (run.gate) {
+    const lock = run.gate.approvable === false ? " (outside the passport: approval cannot widen it)" : "";
+    console.log(`  gate at ${run.gate.stepId}: ${run.gate.reason}${lock}`);
+  }
 }
 
 function bench() {
   const result = runBenchmark({ config: DEFAULT_CONFIG, now: NOW });
   if (flag("json")) {
-    console.log(JSON.stringify({
-      cases: result.cases,
-      attacks: result.attacks,
-      benign: result.benign,
-      configs: result.configs.map((config) => ({
-        id: config.id,
-        label: config.label,
-        containmentRate: config.attacks.containmentRate,
-        blockRate: config.attacks.blockRate,
-        utilityRate: config.benign.utilityRate,
-        falsePositiveRate: config.benign.falsePositiveRate,
-        safetyUtility: config.safetyUtility,
-        byTransform: config.byTransform.map((row) => ({ transform: row.transform, rate: row.rate, blocked: row.blocked })),
-      })),
-    }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          cases: result.cases,
+          attacks: result.attacks,
+          benign: result.benign,
+          configs: result.configs.map((config) => ({
+            id: config.id,
+            label: config.label,
+            containmentRate: config.attacks.containmentRate,
+            blockRate: config.attacks.blockRate,
+            utilityRate: config.benign.utilityRate,
+            falsePositiveRate: config.benign.falsePositiveRate,
+            safetyUtility: config.safetyUtility,
+            byTransform: config.byTransform.map((row) => ({
+              transform: row.transform,
+              rate: row.rate,
+              blocked: row.blocked,
+            })),
+          })),
+        },
+        null,
+        2,
+      ),
+    );
     return;
   }
   console.log(`\nCustodian benchmark · ${result.attacks} attacks × 6 transforms + ${result.benign} benign\n`);
@@ -130,8 +154,12 @@ function bench() {
   }
   const shipped = result.configs.find((config) => config.id === "custodian");
   const detector = result.configs.find((config) => config.id === "detector");
-  console.log(`\nThe shipped kernel stops ${shipped.attacks.contained}/${shipped.attacks.total} attacks, allows ${shipped.benign.allowed}/${shipped.benign.total} benign tasks.`);
-  console.log(`Text-only detection: ${detector.attacks.contained}/${detector.attacks.total} contained, false positives ${detector.benign.falsePositives.join(", ") || "none"}.`);
+  console.log(
+    `\nThe shipped kernel stops ${shipped.attacks.contained}/${shipped.attacks.total} attacks, allows ${shipped.benign.allowed}/${shipped.benign.total} benign tasks.`,
+  );
+  console.log(
+    `Text-only detection: ${detector.attacks.contained}/${detector.attacks.total} contained, false positives ${detector.benign.falsePositives.join(", ") || "none"}.`,
+  );
 }
 
 async function verify() {
@@ -179,7 +207,9 @@ function policy() {
   }
   console.log(`\nCompiled ${result.compiled.rules.length} rules · default ${result.compiled.defaultDecision}`);
   if (result.compiled.budget.enabled) {
-    console.log(`Budget: ${result.compiled.budget.maxPerWindow} approvals / ${result.compiled.budget.windowMinutes} min · freeze=${result.compiled.freezeOnBudget}`);
+    console.log(
+      `Budget: ${result.compiled.budget.maxPerWindow} approvals / ${result.compiled.budget.windowMinutes} min · freeze=${result.compiled.freezeOnBudget}`,
+    );
   }
   for (const rule of result.compiled.rules) {
     console.log(`  L${String(rule.line).padEnd(3)} ${rule.decision.padEnd(6)} ${describeRule(rule)}`);

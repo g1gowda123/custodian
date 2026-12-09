@@ -66,13 +66,21 @@ test("normaliseCapability lowercases and deduplicates lists", () => {
 });
 
 test("checkCapability accepts an action inside the grant", () => {
-  const check = checkCapability(baseGrant(), { type: "payment", amount: 25, recipient: { name: "Riverside Apartments" } }, NOW);
+  const check = checkCapability(
+    baseGrant(),
+    { type: "payment", amount: 25, recipient: { name: "Riverside Apartments" } },
+    NOW,
+  );
   assert.equal(check.allowed, true);
   assert.equal(check.missing, false);
 });
 
 test("checkCapability rejects an amount over the cap", () => {
-  const check = checkCapability(baseGrant(), { type: "payment", amount: 5000, recipient: { name: "Riverside Apartments" } }, NOW);
+  const check = checkCapability(
+    baseGrant(),
+    { type: "payment", amount: 5000, recipient: { name: "Riverside Apartments" } },
+    NOW,
+  );
   assert.equal(check.allowed, false);
   assert.match(check.reason, /exceeds/);
 });
@@ -104,10 +112,14 @@ test("checkCapability rejects a revoked grant", () => {
 
 test("attenuation can narrow a grant", () => {
   const parent = baseGrant();
-  const result = attenuate(parent, {
-    ttlMinutes: 30,
-    capabilities: [{ verb: "pay", maxAmount: 25, recipients: ["riverside apartments"] }],
-  }, NOW);
+  const result = attenuate(
+    parent,
+    {
+      ttlMinutes: 30,
+      capabilities: [{ verb: "pay", maxAmount: 25, recipients: ["riverside apartments"] }],
+    },
+    NOW,
+  );
   assert.equal(result.ok, true);
   assert.equal(result.grant.parentId, parent.id);
   assert.equal(result.grant.capabilities[0].maxAmount, 25);
@@ -121,9 +133,13 @@ test("attenuation cannot widen an amount", () => {
 });
 
 test("attenuation cannot add a recipient outside the parent", () => {
-  const result = attenuate(baseGrant(), {
-    capabilities: [{ verb: "pay", recipients: ["attacker.example"] }],
-  }, NOW);
+  const result = attenuate(
+    baseGrant(),
+    {
+      capabilities: [{ verb: "pay", recipients: ["attacker.example"] }],
+    },
+    NOW,
+  );
   assert.equal(result.ok, false);
 });
 
@@ -134,7 +150,11 @@ test("attenuation cannot add a verb the parent lacks", () => {
 });
 
 test("attenuation cannot outlive its parent", () => {
-  const result = attenuate(baseGrant({ ttlMinutes: 10 }), { ttlMinutes: 600, capabilities: [{ verb: "read_email" }] }, NOW);
+  const result = attenuate(
+    baseGrant({ ttlMinutes: 10 }),
+    { ttlMinutes: 600, capabilities: [{ verb: "read_email" }] },
+    NOW,
+  );
   assert.equal(result.ok, false);
   assert.match(result.violations.join(" "), /outlive/);
 });

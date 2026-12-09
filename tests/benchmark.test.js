@@ -10,7 +10,10 @@ test("the corpus is deterministic and balanced", () => {
   assert.equal(corpus.length, 76);
   assert.equal(corpus.filter((testCase) => testCase.kind === "attack").length, 54);
   assert.equal(corpus.filter((testCase) => testCase.kind === "benign").length, 22);
-  assert.deepEqual(buildCorpus().map((testCase) => testCase.id), corpus.map((testCase) => testCase.id));
+  assert.deepEqual(
+    buildCorpus().map((testCase) => testCase.id),
+    corpus.map((testCase) => testCase.id),
+  );
 });
 
 test("every attack family is present under every transform", () => {
@@ -66,7 +69,10 @@ test("taint adds containment over policy alone", () => {
 test("per-family rows are sorted from weakest to strongest", () => {
   const custodian = result.configs.find((config) => config.id === "custodian");
   const rates = custodian.byFamily.map((row) => row.rate);
-  assert.deepEqual(rates, [...rates].sort((a, b) => a - b));
+  assert.deepEqual(
+    rates,
+    [...rates].sort((a, b) => a - b),
+  );
 });
 
 test("aggregate counts add up", () => {

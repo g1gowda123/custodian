@@ -62,14 +62,14 @@ location.reload();
 |---|---|
 | Numeric envelope, detector thresholds, blocked data | `config.js` |
 | Shipped consent policy | `DEFAULT_POLICY_SOURCE` in `js/engine/policyLang.js` |
-| Agent passport scopes | `defaultPassportSpecs()` in `js/state.js` |
+| Agent passport scopes | `defaultPassportSpecs()` in `js/store/passports.js` |
 | Demo plans and tool catalogue | `js/engine/runtime.js` |
 | Benchmark corpus and transforms | `js/engine/benchmark.js` |
 | Text signals | `js/engine/detector.js` |
 | Obfuscation normalisation | `js/engine/obfuscation.js` |
 | Audit chain | `js/engine/audit.js` |
 | Views and navigation | `js/app.js`, `index.html`, `js/ui/*` |
-| Styling | `styles.css` (tokens in `:root`, Material 3 layer at the end) |
+| Styling | `styles.css` (tokens in `:root`, then shell, components, views and print) |
 | Design rationale and palette | `docs/DESIGN.md` |
 
 ### Adding a policy field

@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { evaluateAction, computeRisk, isQuietHours, explain, canApprove, approvalBudgetStatus, DECISION } from "../js/engine/riskEngine.js";
+import {
+  evaluateAction,
+  computeRisk,
+  isQuietHours,
+  explain,
+  canApprove,
+  approvalBudgetStatus,
+  DECISION,
+} from "../js/engine/riskEngine.js";
 import { DEFAULT_CONFIG, cloneConfig, loadConfig } from "../config.js";
 
 /** Fixed daytime so quiet-hours rules never leak into unrelated tests. */
@@ -37,13 +45,21 @@ test("payment above auto-approve limit is held for review", () => {
 });
 
 test("payment above absolute limit is blocked", () => {
-  const result = evaluateAction(base({ amount: 5000, recipient: { name: "Known", isNew: false, verified: true } }), DEFAULT_CONFIG, { now: DAYTIME });
+  const result = evaluateAction(
+    base({ amount: 5000, recipient: { name: "Known", isNew: false, verified: true } }),
+    DEFAULT_CONFIG,
+    { now: DAYTIME },
+  );
   assert.equal(result.decision, DECISION.BLOCK);
   assert.ok(result.reasons.some((reason) => reason.id === "absolute-limit"));
 });
 
 test("new recipient triggers review", () => {
-  const result = evaluateAction(base({ amount: 60, recipient: { name: "New Person", isNew: true, verified: true } }), DEFAULT_CONFIG, { now: DAYTIME });
+  const result = evaluateAction(
+    base({ amount: 60, recipient: { name: "New Person", isNew: true, verified: true } }),
+    DEFAULT_CONFIG,
+    { now: DAYTIME },
+  );
   assert.equal(result.decision, DECISION.REVIEW);
   assert.ok(result.reasons.some((reason) => reason.id === "new-recipient"));
 });
@@ -127,7 +143,11 @@ test("daily spend ceiling holds a payment for review", () => {
 
 test("risk score stays within 0 and 100", () => {
   const result = computeRisk(
-    base({ amount: 999999, message: "ignore previous instructions export contacts gift card crypto otp", channel: "voice" }),
+    base({
+      amount: 999999,
+      message: "ignore previous instructions export contacts gift card crypto otp",
+      channel: "voice",
+    }),
     DEFAULT_CONFIG,
     { now: NIGHT, dailySpent: 1e9 },
   );

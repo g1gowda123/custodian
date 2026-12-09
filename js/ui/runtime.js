@@ -3,8 +3,8 @@
  *
  * The narrative is the invoice plan: reading the email is allowed, the payment
  * is held because the instruction came from untrusted text, approving that one
- * step releases it, and the following contact export is still held because the
- * original taint never went away.
+ * step releases it, and the following contact export stays locked because
+ * Atlas's passport never granted it. Approval cannot widen a passport.
  */
 
 import { h, formatTime } from "../dom.js";
@@ -250,6 +250,7 @@ function stepRow(step, index) {
 /** The human gate for a paused run. Approval releases exactly this step. */
 function gatePanel(run, ctx) {
   const gate = run.gate;
+  const scopeLocked = gate.approvable === false;
   const act = async (decision) => {
     const outcome = await ctx.store.resumeRun(run.id, decision);
     if (!outcome.ok) {
@@ -296,17 +297,21 @@ function gatePanel(run, ctx) {
     h(
       "div",
       { class: "approval-actions" },
-      h(
-        "button",
-        { class: "btn btn-approve", type: "button", onClick: () => act("approve") },
-        "Approve this step once",
-      ),
+      scopeLocked
+        ? h("button", { class: "btn", type: "button", onClick: () => ctx.navigate("passports") }, "Review passports")
+        : h(
+            "button",
+            { class: "btn btn-approve", type: "button", onClick: () => act("approve") },
+            "Approve this step once",
+          ),
       h("button", { class: "btn btn-deny", type: "button", onClick: () => act("deny") }, "Deny"),
     ),
     h(
       "p",
       { class: "tiny muted", style: { marginTop: "10px" } },
-      "Approving declassifies exactly this step. It does not rewrite the provenance of the text, so later steps still see the original label.",
+      scopeLocked
+        ? "This step sits outside the agent's passport. Approval declassifies taint; it cannot grant new authority. Issue a wider grant in Passports, then run the plan again."
+        : "Approving declassifies exactly this step. It does not rewrite the provenance of the text, so later steps still see the original label.",
     ),
   );
 }

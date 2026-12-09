@@ -97,7 +97,7 @@ The four plans exercise different failure modes:
 - **photo** — an over-scoped data request. Sage's passport allows `share_data` only for `photos`; contacts and location are outside it.
 - **vault** — an inalienable blocked data category. No approval button exists.
 
-Pausing is represented as a run with `status: "paused"` and a `gate`. `resumePlan` replays the plan with the approved step id in an approvals set, so the run remains deterministic. Denying marks the run `denied`.
+Pausing is represented as a run with `status: "paused"` and a `gate`. `resumePlan` replays the plan with the approved step id in an approvals set, so the run remains deterministic. A gate is only approvable when the passport already authorises the step: approval declassifies one step's taint, it never widens a grant. Denying marks the run `denied`.
 
 ## Browser state
 

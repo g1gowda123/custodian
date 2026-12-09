@@ -18,7 +18,7 @@
     "passport": "node bin/custodian.mjs passport",
     "serve": "python3 -m http.server 8080",
     "lint": "eslint config.js js bin tests",
-    "format": "prettier --check styles.css config.js js"
+    "format": "prettier --check styles.css config.js js bin tests"
   },
   "devDependencies": {
     "eslint": "^10.16.0",

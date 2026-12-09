@@ -56,6 +56,9 @@ export function createRunActions({ getState, verifyPassports, persist, notify })
     if (index < 0) return { ok: false, reason: "Run not found." };
     const current = state.runs[index];
     if (current.status !== "paused") return { ok: false, reason: "This run is not waiting for a decision." };
+    if (decision === "approve" && current.gate?.approvable === false) {
+      return { ok: false, reason: "Approval cannot widen this passport. Issue a new grant first." };
+    }
 
     await verifyPassports();
     const next = resumePlan(current, decision, buildRunOptions(state, current.agent));
